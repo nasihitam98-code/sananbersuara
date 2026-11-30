@@ -1,6 +1,10 @@
 <?php
 
 return [
+    /*
+     * Mode Dadakan (QR + PIN) dihapus dari produk 2026-11-30. Nyalakan hanya untuk membuka data Dadakan lama.
+     */
+    'dadakan_enabled' => (bool) env('VOTING_DADAKAN', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -62,7 +66,7 @@ return [
     'photo' => [
         'disk' => 'public',
         'directory' => 'kandidat',
-        // Foto langsung dari kamera HP sering 3–6 MB; tetap diperkecil saat disimpan.
+        // Foto langsung dari kamera HP sering 3â€“6 MB; tetap diperkecil saat disimpan.
         'max_kilobytes' => 10240,
         'sizes' => [
             'thumb' => 160,

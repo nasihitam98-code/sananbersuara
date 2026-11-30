@@ -21,6 +21,7 @@
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="VOTING_DADAKAN" value="true"/>
         <env name="PIN_PEPPER" value="base64:dGVzdC1waW4tcGVwcGVyLXRlc3QtcGluLXBlcHBlci0x"/>
         <env name="VOTE_LINK_KEY" value="base64:dGVzdC12b3RlLWxpbmsta2V5LXRlc3Qtdm90ZS1saW5rMQ=="/>
         <env name="BROADCAST_CONNECTION" value="null"/>

@@ -20,7 +20,7 @@ class CreateElection extends CreateRecord
      */
     protected function handleRecordCreation(array $data): Model
     {
-        $data['mode'] ??= Workspace::current() ?? ElectionMode::Dadakan;
+        $data['mode'] ??= Workspace::current() ?? ElectionMode::Resmi;
         $data['settings'] = ElectionResource::mergeSettings($data['settings'] ?? null);
         $record = new ($this->getModel())($data);
         $record->created_by = auth()->id();

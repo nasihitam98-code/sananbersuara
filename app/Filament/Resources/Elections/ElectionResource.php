@@ -104,7 +104,7 @@ class ElectionResource extends Resource
                     Select::make('mode')
                         ->label('Mode')
                         ->options(ElectionMode::class)
-                        ->default(fn (): ElectionMode => Workspace::current() ?? ElectionMode::Dadakan)
+                        ->default(fn (): ElectionMode => Workspace::current() ?? ElectionMode::Resmi)
                         ->helperText('Dadakan: QR + nama + PIN (rapat). Resmi: Meja Izin + laptop bilik per RT.')
                         // Di dalam mode kerja, mode sudah jelas: tidak perlu ditampilkan atau dipilih lagi.
                         ->visible(fn (): bool => Workspace::current() === null)
