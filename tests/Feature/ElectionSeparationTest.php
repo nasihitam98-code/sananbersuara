@@ -200,6 +200,38 @@ class ElectionSeparationTest extends TestCase
         $this->assertSame($teknik->id, $voter->unit_id);
     }
 
+    public function test_groups_columns_voters_and_accounts_can_be_copied_from_another_election(): void
+    {
+        $rt03 = Unit::query()->ofElection($this->rt)->where('code', '03')->firstOrFail();
+        $adminRt = User::factory()->create();
+        $adminRt->forceFill(['unit_id' => $rt03->id])->save();
+        $adminRt->assignRole(User::ROLE_ADMIN_RT);
+        $this->rt->voterFields()->forceCreate(['key' => 'angkatan', 'label' => 'Angkatan', 'type' => 'number', 'sort' => 9]);
+        $this->rt->voterFields()->where('key', 'nik')->update(['is_required' => true]);
+
+        $this->get(route('workspace.election', $this->kampus->public_id));
+        $copy = fn () => Livewire::test(ManageUnits::class)
+            ->callAction('copyFromElection', ['source' => $this->rt->id, 'with_voters' => true, 'move_accounts' => true])
+            ->assertNotified('Disalin dari "Pemilihan RT 2026".');
+
+        $copy();
+
+        $kampusUnits = Unit::query()->ofElection($this->kampus);
+        // Kode 01 sudah ada (Fakultas Teknik) dipakai; 02–09 dibuat.
+        $this->assertSame(9, $kampusUnits->count());
+        $this->assertSame('Fakultas Teknik', Unit::query()->ofElection($this->kampus)->where('code', '01')->value('name'));
+        $kampusRt03 = Unit::query()->ofElection($this->kampus)->where('code', '03')->sole();
+        $this->assertSame(1, Voter::query()->where('unit_id', $kampusRt03->id)->where('name', 'Warga RT Tiga')->count());
+        $this->assertSame(1, Voter::query()->where('unit_id', $rt03->id)->count(), 'Data pemilihan sumber tetap ada.');
+        $this->assertSame($kampusRt03->id, $adminRt->fresh()->unit_id);
+        $this->assertTrue(VoterField::query()->where('election_id', $this->kampus->id)->where('key', 'angkatan')->exists());
+        $this->assertTrue(VoterField::query()->where('election_id', $this->kampus->id)->where('key', 'nik')->value('is_required'));
+
+        // Menyalin lagi tidak membuat pemilih dobel.
+        $copy();
+        $this->assertSame(1, Voter::query()->where('unit_id', $kampusRt03->id)->count());
+    }
+
     public function test_running_election_cannot_be_purged(): void
     {
         $this->kampus->forceFill(['status' => ElectionStatus::Berlangsung])->save();

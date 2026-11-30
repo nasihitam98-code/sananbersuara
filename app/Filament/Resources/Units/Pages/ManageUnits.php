@@ -2,14 +2,19 @@
 
 namespace App\Filament\Resources\Units\Pages;
 
+use App\Enums\ElectionMode;
 use App\Filament\Resources\Units\UnitResource;
 use App\Filament\Support\Workspace;
 use App\Models\Election;
 use App\Models\Unit;
 use App\Services\AuditLogger;
+use App\Services\Voting\ElectionCopier;
+use App\Services\Voting\VotingException;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Support\Icons\Heroicon;
@@ -34,9 +39,68 @@ class ManageUnits extends ManageRecords
         return $election;
     }
 
+    /**
+     * Pemilihan Resmi lain yang punya RT/kelompok untuk disalin.
+     *
+     * @return array<int, string>
+     */
+    private function copySources(): array
+    {
+        $current = Workspace::managedElection();
+
+        return Election::query()
+            ->where('mode', ElectionMode::Resmi)
+            ->whereKeyNot($current?->id ?? 0)
+            ->whereHas('units')
+            ->latest('id')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('copyFromElection')
+                ->label('Salin dari pemilihan lain')
+                ->icon(Heroicon::OutlinedDocumentDuplicate)
+                ->color('gray')
+                ->visible(fn (): bool => (auth()->user()?->isSuperAdmin() ?? false)
+                    && (Workspace::managedElection()?->status->allowsConfigurationChanges() ?? false)
+                    && $this->copySources() !== [])
+                ->modalHeading('Salin dari pemilihan lain')
+                ->modalDescription('Daftar RT/kelompok dan kolom data pemilih disalin ke pemilihan ini. RT yang kodenya sudah ada tidak dibuat dobel.')
+                ->modalSubmitActionLabel('Salin')
+                ->schema([
+                    Select::make('source')
+                        ->label('Salin dari')
+                        ->options(fn (): array => $this->copySources())
+                        ->required(),
+                    Toggle::make('with_voters')
+                        ->label('Salin juga data pemilihnya')
+                        ->helperText('Pemilih yang NIK-nya (atau nama + tanggal lahir) sudah ada di pemilihan ini dilewati.'),
+                    Toggle::make('move_accounts')
+                        ->label('Pindahkan akun Admin RT ke pemilihan ini')
+                        ->helperText('Akun Admin RT pemilihan sumber langsung bekerja di RT yang sama pada pemilihan ini.'),
+                ])
+                ->action(function (array $data, Action $action): void {
+                    $source = Election::query()->findOrFail($data['source']);
+
+                    try {
+                        $counts = app(ElectionCopier::class)->copy($source, $this->election(), auth()->user(), (bool) ($data['with_voters'] ?? false), (bool) ($data['move_accounts'] ?? false));
+                    } catch (VotingException $exception) {
+                        Notification::make()->title($exception->getMessage())->danger()->send();
+                        $action->halt();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title("Disalin dari \"{$source->name}\".")
+                        ->body("{$counts['units']} RT/kelompok, {$counts['fields']} kolom, {$counts['voters']} pemilih, {$counts['accounts']} akun dipindah.")
+                        ->success()
+                        ->send();
+                }),
+
             Action::make('addUpTo')
                 ->label('Tambah banyak RT')
                 ->icon(Heroicon::OutlinedPlusCircle)
