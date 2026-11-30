@@ -3,6 +3,7 @@
 namespace App\Services\Voters;
 
 use App\Enums\VoterFieldType;
+use App\Models\Election;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\VoterField;
@@ -28,6 +29,19 @@ class VoterImport
     /** @var Collection<int, VoterField>|null */
     private ?Collection $fields = null;
 
+    private ?Election $election = null;
+
+    /**
+     * Pemilihan yang datanya diimpor (kolomnya). Tanpa ini: pemilihan aktif.
+     */
+    public function forElection(?Election $election): static
+    {
+        $this->election = $election;
+        $this->fields = null;
+
+        return $this;
+    }
+
     public function __construct(
         private VoterRegistry $registry,
         private AuditLogger $audit,
@@ -40,7 +54,7 @@ class VoterImport
      */
     public function fields(): Collection
     {
-        return $this->fields ??= VoterField::activeFields();
+        return $this->fields ??= VoterField::activeFields($this->election ?? Election::active());
     }
 
     /**

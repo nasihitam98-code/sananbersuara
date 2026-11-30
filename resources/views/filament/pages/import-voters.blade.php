@@ -2,7 +2,7 @@
     @if ($rows === [])
         <x-filament::section>
             <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">
-                @php([$requiredFields, $optionalFields] = app(\App\Services\Voters\VoterImport::class)->fields()->partition(fn ($field) => $field->is_required))
+                @php([$requiredFields, $optionalFields] = app(\App\Services\Voters\VoterImport::class)->forElection(\App\Filament\Support\Workspace::managedElection())->fields()->partition(fn ($field) => $field->is_required))
                 @php($hint = fn ($field) => $field->importHeader().match ($field->key) { 'gender' => ' (L/P)', 'birth_date' => ' (31-12-1970)', 'nik' => ' (16 digit)', default => '' })
                 Kolom template: <strong>{{ collect(['nama', 'rt'])->merge($requiredFields->map($hint))->implode(', ') }}</strong> (wajib).
                 @if ($optionalFields->isNotEmpty())

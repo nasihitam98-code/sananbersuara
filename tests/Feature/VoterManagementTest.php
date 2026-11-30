@@ -273,6 +273,8 @@ class VoterManagementTest extends TestCase
             '=HYPERLINK("x");03;Jl. Rumus;L;;;',
         ]));
 
+        // Kolom import mengikuti pemilihan pemilik RT (di sini pemilihan aktif dengan kolom bawaan).
+        Election::factory()->create(['mode' => ElectionMode::Resmi]);
         $adminRt03 = $this->adminRt($this->rt03);
         $import = app(VoterImport::class);
         $rows = $import->preview($csv, 'csv', $adminRt03);

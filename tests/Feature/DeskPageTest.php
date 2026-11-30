@@ -273,7 +273,7 @@ class DeskPageTest extends TestCase
     {
         $this->actingAs($this->deskOfficer);
         $this->deskOfficer->givePermissionTo(User::PERMISSION_MANAGE_VOTERS);
-        $nim = app(VoterFieldManager::class)->create(['label' => 'NIM', 'type' => VoterFieldType::Text, 'is_required' => true, 'show_on_desk' => true], $this->superAdmin);
+        $nim = app(VoterFieldManager::class)->create($this->election, ['label' => 'NIM', 'type' => VoterFieldType::Text, 'is_required' => true, 'show_on_desk' => true], $this->superAdmin);
         $this->voter->forceFill(['extra_data' => ['nim' => '215150700111001']])->save();
 
         $page = Livewire::withCookies([DeviceManager::COOKIE => $this->deskCookie])

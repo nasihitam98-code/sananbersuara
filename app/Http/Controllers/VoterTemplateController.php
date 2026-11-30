@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Support\Workspace;
 use App\Models\User;
 use App\Models\Voter;
 use App\Services\Voters\VoterImport;
@@ -25,7 +26,7 @@ class VoterTemplateController extends Controller
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
         $writer = new Writer;
         $writer->openToFile($path);
-        $import = app(VoterImport::class);
+        $import = app(VoterImport::class)->forElection(Workspace::managedElection());
         $writer->addRow(Row::fromValues($import->headers()));
         $writer->addRow(Row::fromValues($import->exampleRow($user->unit?->code)));
         $writer->close();

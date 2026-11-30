@@ -25,6 +25,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
@@ -50,6 +51,14 @@ class VoterFieldResource extends Resource
     public static function shouldRegisterNavigation(): bool
     {
         return Workspace::shows(ElectionMode::Resmi) && parent::shouldRegisterNavigation();
+    }
+
+    /**
+     * Hanya kolom milik pemilihan yang sedang diatur.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('election_id', Workspace::managedElection()?->id ?? 0);
     }
 
     public static function form(Schema $schema): Schema

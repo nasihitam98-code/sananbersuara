@@ -34,6 +34,39 @@ class Election extends Model
         static::creating(function (Election $election): void {
             $election->access_code ??= static::generateAccessCode();
         });
+
+        // Pemilihan Resmi baru langsung punya kolom data pemilih bawaan (bisa dimatikan/diganti di Kolom Data Pemilih).
+        static::created(function (Election $election): void {
+            if ($election->mode === ElectionMode::Resmi) {
+                VoterField::seedBuiltins($election);
+            }
+        });
+    }
+
+    /**
+     * Pemilihan yang sedang aktif (dipakai hari-H: halaman publik, Meja Izin, bilik, Admin RT). Hanya satu.
+     */
+    public static function active(): ?self
+    {
+        return static::query()->where('is_active', true)->first();
+    }
+
+    /**
+     * Daftar RT/kelompok milik pemilihan ini.
+     *
+     * @return HasMany<Unit, $this>
+     */
+    public function units(): HasMany
+    {
+        return $this->hasMany(Unit::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<VoterField, $this>
+     */
+    public function voterFields(): HasMany
+    {
+        return $this->hasMany(VoterField::class)->orderBy('sort')->orderBy('id');
     }
 
     /**
@@ -58,6 +91,7 @@ class Election extends Model
             'mode' => ElectionMode::class,
             'status' => ElectionStatus::class,
             'settings' => 'array',
+            'is_active' => 'boolean',
             'started_at' => 'datetime',
             'closed_at' => 'datetime',
             'published_at' => 'datetime',

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Voters\Pages;
 
 use App\Filament\Resources\Voters\VoterResource;
+use App\Filament\Support\Workspace;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
@@ -133,7 +134,7 @@ class ListVoters extends ListRecords
                     : $user->unit?->code;
 
                 try {
-                    $rows = app(VoterImport::class)->previewText((string) $data['names'], $defaultCode, $user);
+                    $rows = app(VoterImport::class)->forElection(Workspace::managedElection())->previewText((string) $data['names'], $defaultCode, $user);
                     $errors = collect($rows)->filter(fn (array $row): bool => $row['errors'] !== []);
                     $warnings = collect($rows)->filter(fn (array $row): bool => $row['errors'] === [] && $row['warnings'] !== []);
 
@@ -147,7 +148,7 @@ class ListVoters extends ListRecords
                         $action->halt();
                     }
 
-                    $result = app(VoterImport::class)->import($rows, $user, includeWarnings: (bool) ($data['confirm_same_names'] ?? false));
+                    $result = app(VoterImport::class)->forElection(Workspace::managedElection())->import($rows, $user, includeWarnings: (bool) ($data['confirm_same_names'] ?? false));
                 } catch (VotingException $exception) {
                     Notification::make()->title($exception->getMessage())->danger()->persistent()->send();
                     $action->halt();

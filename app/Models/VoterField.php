@@ -5,9 +5,10 @@ namespace App\Models;
 use App\Enums\VoterFieldType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -24,6 +25,15 @@ class VoterField extends Model
         'birth_date' => 'tanggal_lahir',
         'nik' => 'nik',
         'phone' => 'no_hp',
+    ];
+
+    /** Kolom bawaan setiap pemilihan Resmi baru, berurutan. */
+    public const BUILTINS = [
+        ['key' => 'address', 'label' => 'Alamat', 'type' => 'text', 'show_on_desk' => true],
+        ['key' => 'gender', 'label' => 'Jenis kelamin', 'type' => 'select', 'show_on_desk' => false],
+        ['key' => 'birth_date', 'label' => 'Tanggal lahir', 'type' => 'date', 'show_on_desk' => false],
+        ['key' => 'nik', 'label' => 'NIK', 'type' => 'text', 'show_on_desk' => false],
+        ['key' => 'phone', 'label' => 'No. HP', 'type' => 'text', 'show_on_desk' => false],
     ];
 
     /** Nama kolom yang tidak boleh dipakai kolom tambahan (kolom tetap + kolom bawaan). */
@@ -55,19 +65,35 @@ class VoterField extends Model
     }
 
     /**
-     * Kolom aktif berurutan.
-     *
-     * @return Collection<int, VoterField>
+     * @return BelongsTo<Election, $this>
      */
-    public static function activeFields(): Collection
+    public function election(): BelongsTo
     {
-        return static::query()->active()->get();
+        return $this->belongsTo(Election::class);
     }
 
     /**
-     * Kunci kolom tambahan dari namanya, mis. "Program Studi" menjadi "program_studi"; dibuat unik bila sudah dipakai.
+     * Kolom aktif sebuah pemilihan, berurutan (kosong bila belum ada pemilihan).
+     *
+     * @return Collection<int, VoterField>
      */
-    public static function keyFromLabel(string $label): string
+    public static function activeFields(?Election $election): Collection
+    {
+        return $election === null ? new Collection : static::query()->where('election_id', $election->id)->active()->get();
+    }
+
+    public static function seedBuiltins(Election $election): void
+    {
+        foreach (self::BUILTINS as $index => $builtin) {
+            $field = new static([...$builtin, 'is_active' => true, 'is_required' => false, 'sort' => $index + 1]);
+            $field->forceFill(['election_id' => $election->id, 'key' => $builtin['key'], 'is_builtin' => true])->save();
+        }
+    }
+
+    /**
+     * Kunci kolom tambahan dari namanya, mis. "Program Studi" menjadi "program_studi"; dibuat unik dalam pemilihan itu.
+     */
+    public static function keyFromLabel(Election $election, string $label): string
     {
         $base = Str::of(Str::ascii($label))->lower()->replaceMatches('/[^a-z0-9]+/', '_')->trim('_')->limit(50, '')->toString() ?: 'kolom';
 
@@ -78,7 +104,7 @@ class VoterField extends Model
         $key = $base;
         $suffix = 2;
 
-        while (static::query()->where('key', $key)->exists()) {
+        while (static::query()->where('election_id', $election->id)->where('key', $key)->exists()) {
             $key = $base.'_'.$suffix++;
         }
 

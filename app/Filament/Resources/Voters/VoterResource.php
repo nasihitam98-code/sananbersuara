@@ -76,7 +76,7 @@ class VoterResource extends Resource
         /** @var User $user */
         $user = auth()->user();
         $liveElection = app(VoterRegistry::class)->liveResmiElection();
-        [$requiredFields, $optionalFields] = VoterField::activeFields()->partition(fn (VoterField $field): bool => $field->is_required);
+        [$requiredFields, $optionalFields] = VoterField::activeFields(Workspace::managedElection())->partition(fn (VoterField $field): bool => $field->is_required);
 
         return $schema
             ->components([
@@ -252,7 +252,7 @@ class VoterResource extends Resource
      */
     public static function fieldColumns(): array
     {
-        return VoterField::activeFields()->map(fn (VoterField $field): TextColumn => TextColumn::make('field_'.$field->key)
+        return VoterField::activeFields(Workspace::managedElection())->map(fn (VoterField $field): TextColumn => TextColumn::make('field_'.$field->key)
             ->label($field->label)
             ->state(fn (Voter $record): ?string => $field->displayValue($record))
             ->placeholder('-')

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\VoterFields\Pages;
 
 use App\Filament\Resources\VoterFields\VoterFieldResource;
+use App\Filament\Support\Workspace;
 use App\Services\Voters\VoterFieldManager;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
@@ -23,7 +24,8 @@ class ManageVoterFields extends ManageRecords
             CreateAction::make()
                 ->label('Tambah kolom')
                 ->createAnother(false)
-                ->using(fn (array $data): Model => app(VoterFieldManager::class)->create($data, auth()->user())),
+                ->visible(fn (): bool => Workspace::managedElection() !== null)
+                ->using(fn (array $data): Model => app(VoterFieldManager::class)->create(Workspace::managedElection(), $data, auth()->user())),
         ];
     }
 }

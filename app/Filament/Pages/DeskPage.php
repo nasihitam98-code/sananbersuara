@@ -294,7 +294,7 @@ class DeskPage extends Page
      */
     public function voterDetails(Voter $voter): string
     {
-        $this->deskFieldsCache ??= VoterField::activeFields()->where('show_on_desk', true)->values();
+        $this->deskFieldsCache ??= VoterField::activeFields($this->election())->where('show_on_desk', true)->values();
 
         return collect([$voter->rt_number ? 'No. absen '.$voter->rt_number : null])
             ->merge($this->deskFieldsCache->map(fn (VoterField $field): ?string => ($value = $field->displayValue($voter)) === null ? null : ($field->key === 'address' ? $value : "{$field->label}: {$value}")))
@@ -371,7 +371,7 @@ class DeskPage extends Page
             ->schema([
                 TextInput::make('name')->label('Nama lengkap')->required()->minLength(3)->maxLength(120),
                 // Kolom wajib dari Kolom Data Pemilih (mis. NIM); kolom opsional bisa dilengkapi nanti di Data Pemilih.
-                ...VoterFieldInputs::for(VoterField::activeFields()->where('is_required', true)),
+                ...VoterFieldInputs::for(VoterField::activeFields($this->election())->where('is_required', true)),
                 Select::make('reason')->label('Alasan')->options(EmergencyAddReason::class)->required(),
                 Checkbox::make('confirm_different_person')->label('Orang berbeda (jika muncul peringatan nama sama)'),
             ])

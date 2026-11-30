@@ -3,6 +3,8 @@
 namespace App\Services\Voters;
 
 use App\Enums\VoterFieldType;
+use App\Models\Election;
+use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
 use App\Models\VoterField;
@@ -23,18 +25,18 @@ class VoterFieldManager
     /**
      * @param  array{label: string, type: VoterFieldType|string, options?: ?array<int, string>, is_required?: bool, show_on_desk?: bool, is_active?: bool}  $data
      */
-    public function create(array $data, User $actor): VoterField
+    public function create(Election $election, array $data, User $actor): VoterField
     {
         abort_unless($actor->isSuperAdmin(), 403);
 
         $field = new VoterField([
             ...$data,
             'options' => $this->cleanOptions($data['options'] ?? null),
-            'sort' => ((int) VoterField::query()->max('sort')) + 1,
+            'sort' => ((int) $election->voterFields()->max('sort')) + 1,
         ]);
-        $field->forceFill(['key' => VoterField::keyFromLabel($data['label']), 'is_builtin' => false])->save();
+        $field->forceFill(['election_id' => $election->id, 'key' => VoterField::keyFromLabel($election, $data['label']), 'is_builtin' => false])->save();
 
-        $this->audit->log('voter_field.created', $field, meta: $field->only(['key', 'label', 'type', 'is_required']), actor: $actor);
+        $this->audit->log('voter_field.created', $field, $election, meta: $field->only(['key', 'label', 'type', 'is_required']), actor: $actor);
 
         return $field;
     }
@@ -56,7 +58,7 @@ class VoterFieldManager
 
         $cleared = 0;
 
-        Voter::query()->whereNotNull('extra_data')->chunkById(500, function (Collection $voters) use ($field, &$cleared): void {
+        Voter::query()->whereNotNull('extra_data')->whereIn('unit_id', Unit::query()->where('election_id', $field->election_id)->select('id'))->chunkById(500, function (Collection $voters) use ($field, &$cleared): void {
             foreach ($voters as $voter) {
                 if (array_key_exists($field->key, $voter->extra_data ?? [])) {
                     $extra = $voter->extra_data;

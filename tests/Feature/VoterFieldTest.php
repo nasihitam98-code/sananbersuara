@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ElectionMode;
 use App\Enums\VoterFieldType;
 use App\Filament\Resources\VoterFields\Pages\ManageVoterFields;
 use App\Filament\Resources\VoterFields\VoterFieldResource;
@@ -9,6 +10,7 @@ use App\Filament\Resources\Voters\Pages\CreateVoter;
 use App\Filament\Resources\Voters\Pages\EditVoter;
 use App\Filament\Resources\Voters\Pages\ListVoters;
 use App\Models\AuditLog;
+use App\Models\Election;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
@@ -41,12 +43,31 @@ class VoterFieldTest extends TestCase
         $this->superAdmin = User::factory()->create();
         $this->superAdmin->forceFill(['must_change_password' => false, 'has_email_authentication' => true])->save();
         $this->superAdmin->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->election = Election::factory()->create(['mode' => ElectionMode::Resmi, 'name' => 'Pemilihan RT']);
         $this->rt03 = Unit::query()->where('code', '03')->firstOrFail();
     }
 
-    private function addField(string $label, VoterFieldType $type = VoterFieldType::Text, array $extra = []): VoterField
+    private Election $election;
+
+    private function addField(string $label, VoterFieldType $type = VoterFieldType::Text, array $extra = [], ?Election $election = null): VoterField
     {
-        return app(VoterFieldManager::class)->create(['label' => $label, 'type' => $type, ...$extra], $this->superAdmin);
+        return app(VoterFieldManager::class)->create($election ?? $this->election, ['label' => $label, 'type' => $type, ...$extra], $this->superAdmin);
+    }
+
+    public function test_each_election_has_its_own_columns(): void
+    {
+        $kampus = Election::factory()->create(['mode' => ElectionMode::Resmi, 'name' => 'Pemilihan BEM']);
+
+        // Setiap pemilihan Resmi baru mendapat kolom bawaannya sendiri.
+        $this->assertSame(5, $kampus->voterFields()->count());
+        $this->addField('NIM', election: $kampus);
+        $this->assertSame('nim', $this->addField('NIM')->key);
+
+        $this->assertSame(['address', 'gender', 'birth_date', 'nik', 'phone', 'nim'], $kampus->voterFields()->pluck('key')->all());
+        $this->assertSame(6, $this->election->voterFields()->count());
+        $this->assertTrue($this->election->is_active);
+        $this->assertFalse($kampus->fresh()->is_active);
+        $this->assertSame($this->election->id, $this->rt03->fresh()->election_id);
     }
 
     public function test_super_admin_adds_column_and_it_is_asked_shown_and_searchable(): void

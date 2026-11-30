@@ -8,6 +8,7 @@ use App\Models\Attendee;
 use App\Models\BallotVoter;
 use App\Models\Election;
 use App\Models\Permit;
+use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
 use App\Models\VoterField;
@@ -98,7 +99,7 @@ class VoterRegistry
         }
 
         $voter = DB::transaction(function () use ($data, $unitId, $actor, $nik, $live, $emergencyReason): Voter {
-            $voter = new Voter([...$data, 'address' => trim((string) ($data['address'] ?? '')), 'extra_data' => $this->cleanExtra($data['extra_data'] ?? null)]);
+            $voter = new Voter([...$data, 'address' => trim((string) ($data['address'] ?? '')), 'extra_data' => $this->cleanExtra($data['extra_data'] ?? null, $unitId)]);
             $voter->unit_id = $unitId;
             $voter->setNik($nik);
             $voter->created_by = $actor->id;
@@ -145,7 +146,7 @@ class VoterRegistry
 
         // Kolom tambahan yang tidak ada di form (mis. sedang dimatikan) tetap tersimpan.
         if (array_key_exists('extra_data', $data)) {
-            $data['extra_data'] = $this->cleanExtra([...($voter->extra_data ?? []), ...($data['extra_data'] ?? [])]);
+            $data['extra_data'] = $this->cleanExtra([...($voter->extra_data ?? []), ...($data['extra_data'] ?? [])], $voter->unit_id);
         }
 
         // Kolom yang tidak dikirim (mis. Alamat sedang dimatikan) tidak ikut dikosongkan.
@@ -171,14 +172,18 @@ class VoterRegistry
     }
 
     /**
-     * Hanya kunci kolom tambahan yang terdaftar; nilai kosong dibuang.
+     * Hanya kunci kolom tambahan milik pemilihan RT/kelompok ini; nilai kosong dibuang.
      *
      * @param  array<string, mixed>|null  $extra
      * @return array<string, string>|null
      */
-    private function cleanExtra(?array $extra): ?array
+    private function cleanExtra(?array $extra, int $unitId): ?array
     {
-        $keys = VoterField::query()->where('is_builtin', false)->pluck('key')->all();
+        $keys = VoterField::query()
+            ->where('election_id', Unit::query()->whereKey($unitId)->value('election_id') ?? 0)
+            ->where('is_builtin', false)
+            ->pluck('key')
+            ->all();
 
         $clean = collect($extra ?? [])
             ->only($keys)

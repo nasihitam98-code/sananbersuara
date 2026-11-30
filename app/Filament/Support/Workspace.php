@@ -137,6 +137,23 @@ class Workspace
     }
 
     /**
+     * Pemilihan Resmi yang datanya sedang diatur (RT/kelompok, pemilih, kolom). Admin RT: pemilihan pemilik RT-nya.
+     * Super Admin: pemilihan yang dimasuki, atau pemilihan aktif.
+     */
+    public static function managedElection(): ?Election
+    {
+        $user = auth()->user();
+
+        if ($user instanceof User && ! $user->isSuperAdmin() && $user->unit?->election_id !== null) {
+            return $user->unit->election;
+        }
+
+        $focused = static::current() === ElectionMode::Resmi ? static::election() : null;
+
+        return $focused ?? Election::active();
+    }
+
+    /**
      * Pilihan pemilihan baru perlu dibuat lewat Beranda bila ada lebih dari satu (atau pengguna Super Admin).
      */
     public static function canChooseElection(): bool

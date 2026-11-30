@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Voters\VoterResource;
+use App\Filament\Support\Workspace;
 use App\Models\User;
 use App\Models\Voter;
 use App\Services\Voters\VoterImport;
@@ -87,7 +88,7 @@ class ImportVoters extends Page
         $extension = pathinfo($path, PATHINFO_EXTENSION) ?: 'csv';
 
         try {
-            $fullRows = app(VoterImport::class)->preview(Storage::disk('local')->path($path), $extension, auth()->user());
+            $fullRows = app(VoterImport::class)->forElection(Workspace::managedElection())->preview(Storage::disk('local')->path($path), $extension, auth()->user());
 
             $this->previewKey = 'voter-import:'.auth()->id().':'.Str::uuid();
             Cache::put($this->previewKey, $fullRows, now()->addMinutes(30));
@@ -120,7 +121,7 @@ class ImportVoters extends Page
         }
 
         try {
-            $result = app(VoterImport::class)->import($fullRows, auth()->user(), $this->includeWarnings);
+            $result = app(VoterImport::class)->forElection(Workspace::managedElection())->import($fullRows, auth()->user(), $this->includeWarnings);
         } catch (VotingException $exception) {
             Notification::make()->title($exception->getMessage())->danger()->send();
 
