@@ -78,6 +78,7 @@ class VoteDetailPage extends Page
             ->when(Workspace::current(), fn ($query, ElectionMode $mode) => $query->where('mode', $mode))
             ->whereIn('status', [ElectionStatus::Ditutup, ElectionStatus::Verifikasi, ElectionStatus::Published, ElectionStatus::Unpublished, ElectionStatus::Archived])
             ->whereNull('vote_links_destroyed_at')
+            ->tap(Workspace::limitResmiToManaged(...))
             ->latest()
             ->get();
     }

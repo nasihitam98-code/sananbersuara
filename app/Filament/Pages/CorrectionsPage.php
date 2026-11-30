@@ -73,11 +73,7 @@ class CorrectionsPage extends Page
 
     public function election(): ?Election
     {
-        return Election::query()
-            ->where('mode', ElectionMode::Resmi)
-            ->whereIn('status', [ElectionStatus::Berlangsung, ElectionStatus::Paused, ElectionStatus::Ditutup, ElectionStatus::Verifikasi, ElectionStatus::Unpublished])
-            ->latest()
-            ->first();
+        return Workspace::resmiElectionIn([ElectionStatus::Berlangsung, ElectionStatus::Paused, ElectionStatus::Ditutup, ElectionStatus::Verifikasi, ElectionStatus::Unpublished]);
     }
 
     /**

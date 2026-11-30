@@ -160,6 +160,37 @@ class Workspace
     }
 
     /**
+     * Pemilihan Resmi untuk halaman hari H (Meja Izin, Perangkat, Monitoring, Koreksi, dll.): pemilihan yang dimasuki
+     * (Admin RT: pemilihan RT-nya; bila belum masuk: pemilihan aktif), hanya bila statusnya salah satu $statuses.
+     *
+     * @param  array<int, ElectionStatus>  $statuses
+     */
+    public static function resmiElectionIn(array $statuses): ?Election
+    {
+        $election = static::managedElection();
+
+        return $election !== null && $election->mode === ElectionMode::Resmi && in_array($election->status, $statuses, true)
+            ? $election
+            : null;
+    }
+
+    /**
+     * Batasi daftar pemilihan: pemilihan Resmi hanya yang dimasuki (Admin RT: pemilihan RT-nya), agar data
+     * pemilihan lain tidak ikut tampil.
+     *
+     * @param  Builder<Election>  $query
+     * @return Builder<Election>
+     */
+    public static function limitResmiToManaged(Builder $query): Builder
+    {
+        $managedId = static::managedElection()?->id ?? 0;
+
+        return $query->where(fn (Builder $scoped): Builder => $scoped
+            ->where('mode', '!=', ElectionMode::Resmi)
+            ->orWhere('id', $managedId));
+    }
+
+    /**
      * Pilihan pemilihan baru perlu dibuat lewat Beranda bila ada lebih dari satu (atau pengguna Super Admin).
      */
     public static function canChooseElection(): bool

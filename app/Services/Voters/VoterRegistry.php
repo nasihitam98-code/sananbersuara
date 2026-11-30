@@ -15,6 +15,7 @@ use App\Models\VoterField;
 use App\Services\AuditLogger;
 use App\Services\InternalNotifier;
 use App\Services\Voting\VotingException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,7 @@ class VoterRegistry
     {
         abort_unless($actor->canManageVotersOf($unitId), 403);
 
-        $live = $this->liveResmiElection();
+        $live = $this->liveElectionOfUnit($unitId);
 
         if ($live !== null && blank($emergencyReason)) {
             throw VotingException::invalidState('Pemilihan sedang berlangsung: daftar pemilih dibekukan. Gunakan "Tambah Pemilih Darurat" dengan alasan.');
@@ -248,7 +249,7 @@ class VoterRegistry
      */
     public function canStrikeFromLiveList(Voter $voter): bool
     {
-        $live = $this->liveResmiElection();
+        $live = $this->liveElectionOfUnit($voter->unit_id);
 
         return $live !== null
             && $this->liveEntries($voter, $live)->whereNull('revoked_at')->exists()
@@ -264,7 +265,7 @@ class VoterRegistry
             throw VotingException::invalidState('Hanya pemilih yang belum pernah diberi izin memilih yang bisa dihapus dari daftar.');
         }
 
-        $live = $this->liveResmiElection();
+        $live = $this->liveElectionOfUnit($voter->unit_id);
 
         DB::transaction(function () use ($voter, $reason, $live): void {
             $this->liveEntries($voter, $live)->whereNull('revoked_at')->update(['revoked_at' => Carbon::now(), 'revoked_reason' => $reason]);
@@ -282,7 +283,7 @@ class VoterRegistry
 
     public function canRestoreToLiveList(Voter $voter): bool
     {
-        $live = $this->liveResmiElection();
+        $live = $this->liveElectionOfUnit($voter->unit_id);
 
         return $live !== null && $this->liveEntries($voter, $live)->whereNotNull('revoked_at')->exists();
     }
@@ -298,7 +299,7 @@ class VoterRegistry
             throw VotingException::invalidState('Pemilih ini tidak sedang dihapus dari daftar.');
         }
 
-        $live = $this->liveResmiElection();
+        $live = $this->liveElectionOfUnit($voter->unit_id);
 
         DB::transaction(function () use ($voter, $live): void {
             $this->liveEntries($voter, $live)->whereNotNull('revoked_at')->update(['revoked_at' => null, 'revoked_reason' => null]);
@@ -316,11 +317,32 @@ class VoterRegistry
         return $voter->ballotEntries()->whereIn('ballot_id', $live->ballots()->select('id'));
     }
 
-    public function liveResmiElection(): ?Election
+    /**
+     * Pemilihan Resmi yang sedang berjalan. Dengan $election: hanya pemilihan itu (pemilihan lain yang sedang
+     * disiapkan tidak ikut dibekukan).
+     */
+    public function liveResmiElection(?Election $election = null): ?Election
     {
         return Election::query()
             ->where('mode', ElectionMode::Resmi)
             ->whereIn('status', [ElectionStatus::Berlangsung, ElectionStatus::Paused])
+            ->when($election !== null, fn (Builder $query): Builder => $query->whereKey($election->id))
+            ->first();
+    }
+
+    /**
+     * Pemilihan berjalan pemilik RT/kelompok ini, atau null.
+     */
+    public function liveElectionOfUnit(?int $unitId): ?Election
+    {
+        if ($unitId === null) {
+            return null;
+        }
+
+        return Election::query()
+            ->where('mode', ElectionMode::Resmi)
+            ->whereIn('status', [ElectionStatus::Berlangsung, ElectionStatus::Paused])
+            ->whereHas('units', fn (Builder $units): Builder => $units->whereKey($unitId))
             ->first();
     }
 }

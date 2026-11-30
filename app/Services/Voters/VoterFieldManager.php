@@ -52,7 +52,7 @@ class VoterFieldManager
             throw VotingException::invalidState('Kolom bawaan tidak bisa dihapus. Matikan saja bila tidak dipakai.');
         }
 
-        if ($this->registry->liveResmiElection() !== null) {
+        if ($this->registry->liveResmiElection($field->election) !== null) {
             throw VotingException::invalidState('Pemilihan sedang berlangsung: kolom tidak bisa dihapus sekarang. Matikan saja bila perlu disembunyikan.');
         }
 

@@ -77,7 +77,7 @@ class VoterResource extends Resource
     {
         /** @var User $user */
         $user = auth()->user();
-        $liveElection = app(VoterRegistry::class)->liveResmiElection();
+        $liveElection = app(VoterRegistry::class)->liveResmiElection(Workspace::managedElection());
         [$requiredFields, $optionalFields] = VoterField::activeFields(Workspace::managedElection())->partition(fn (VoterField $field): bool => $field->is_required);
 
         return $schema
@@ -275,7 +275,7 @@ class VoterResource extends Resource
      */
     public static function votingIsLive(): bool
     {
-        return once(fn (): bool => app(VoterRegistry::class)->liveResmiElection() !== null);
+        return once(fn (): bool => app(VoterRegistry::class)->liveResmiElection(Workspace::managedElection()) !== null);
     }
 
     public static function run(callable $callback, string $success): void

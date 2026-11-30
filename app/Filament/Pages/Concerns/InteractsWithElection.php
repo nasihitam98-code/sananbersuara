@@ -73,6 +73,7 @@ trait InteractsWithElection
                     fn (Builder $staff) => $staff->where('user_id', $user->id)->whereIn('role', static::allowedStaffRoles()),
                 ))
                 ->when($allowsResmi && $user->isAdminRt(), fn (Builder $resmi) => $resmi->orWhere('mode', ElectionMode::Resmi))))
+            ->tap(Workspace::limitResmiToManaged(...))
             ->latest()
             ->get();
     }

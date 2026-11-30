@@ -128,6 +128,11 @@ class ElectionLifecycle
                 throw VotingException::invalidState('Masih ada pemilihan lain yang berlangsung (K13).');
             }
 
+            // Hari H hanya memakai pemilihan aktif (halaman publik, Meja Izin, bilik).
+            if (! $election->isDadakan() && ! $election->is_active) {
+                throw VotingException::invalidState('Pemilihan ini belum aktif. Tekan "Jadikan aktif" di Beranda dulu.');
+            }
+
             $problems = $this->readinessProblems($election);
 
             if ($problems !== []) {
@@ -225,6 +230,10 @@ class ElectionLifecycle
 
             if ($otherLive) {
                 throw VotingException::invalidState('Masih ada pemilihan lain yang berlangsung (K13).');
+            }
+
+            if (! $election->isDadakan() && ! $election->is_active) {
+                throw VotingException::invalidState('Pemilihan ini belum aktif. Tekan "Jadikan aktif" di Beranda dulu.');
             }
 
             $prepare($election);

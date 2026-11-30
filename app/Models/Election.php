@@ -118,6 +118,15 @@ class Election extends Model
         return (bool) (data_get($this->settings, 'show_public') ?? $this->mode === ElectionMode::Resmi);
     }
 
+    /**
+     * Benar-benar tampil di portal publik: diizinkan tampil, dan untuk Mode Resmi hanya pemilihan yang aktif
+     * (keputusan pemilik 2026-11-30: satu pemilihan aktif dipakai hari H, termasuk halaman publik).
+     */
+    public function isShownOnPortal(): bool
+    {
+        return $this->isPublic() && ($this->isDadakan() || $this->is_active);
+    }
+
     public function isDadakan(): bool
     {
         return $this->mode === ElectionMode::Dadakan;

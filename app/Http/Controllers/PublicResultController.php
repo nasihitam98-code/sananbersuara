@@ -82,7 +82,7 @@ class PublicResultController extends Controller
 
     public function show(Request $request, Election $election): Response
     {
-        abort_unless(in_array($election->status, self::ANNOUNCED, true) && $election->isPublic(), 404);
+        abort_unless(in_array($election->status, self::ANNOUNCED, true) && $election->isShownOnPortal(), 404);
 
         $cards = collect();
         $units = collect();
@@ -185,7 +185,7 @@ class PublicResultController extends Controller
      */
     private function running(): Collection
     {
-        return Election::query()->whereIn('status', self::RUNNING)->latest()->get()->filter->isPublic()->values();
+        return Election::query()->whereIn('status', self::RUNNING)->latest()->get()->filter->isShownOnPortal()->values();
     }
 
     /**
@@ -193,7 +193,7 @@ class PublicResultController extends Controller
      */
     private function announced(): Collection
     {
-        return Election::query()->whereIn('status', self::ANNOUNCED)->latest('closed_at')->get()->filter->isPublic()->values();
+        return Election::query()->whereIn('status', self::ANNOUNCED)->latest('closed_at')->get()->filter->isShownOnPortal()->values();
     }
 
     /**

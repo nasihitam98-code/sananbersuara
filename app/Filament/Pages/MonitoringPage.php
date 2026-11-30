@@ -69,11 +69,7 @@ class MonitoringPage extends Page
 
     public function election(): ?Election
     {
-        return Election::query()
-            ->where('mode', ElectionMode::Resmi)
-            ->whereIn('status', [ElectionStatus::Ready, ElectionStatus::Berlangsung, ElectionStatus::Paused])
-            ->latest()
-            ->first();
+        return Workspace::resmiElectionIn([ElectionStatus::Ready, ElectionStatus::Berlangsung, ElectionStatus::Paused]);
     }
 
     /**

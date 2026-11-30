@@ -35,7 +35,7 @@ class QuickCount
 
     public function enabled(Election $election): bool
     {
-        return $election->isPublic()
+        return $election->isShownOnPortal()
             && (bool) $election->setting('public_quick_count')
             && in_array($election->status, self::STATUSES, true);
     }

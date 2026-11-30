@@ -395,7 +395,7 @@ class HomeGuide extends Widget implements HasActions, HasSchemas
             [$dadakan ? ($page(ControlRoom::class) ?? $page(DoorDesk::class)) : ($page(DeskPage::class) ?? $page(MonitoringPage::class) ?? $page(ParticipationPage::class)), 'Pemilihan dimulai; voting bisa dibuka dan ditutup.'],
             [$page(ResultScreen::class), 'Pemilihan ditutup; hasil boleh ditampilkan.'],
             [$page(VerificationDesk::class), 'Panitia menetapkan yang terpilih/lolos.'],
-            [$election->status === ElectionStatus::Published && $election->isPublic() ? route('public.show', $election->public_id) : null, $election->isPublic() ? 'Hasil tampil di halaman publik.' : 'Hasil diumumkan (tidak tampil di halaman publik).'],
+            [$election->status === ElectionStatus::Published && $election->isShownOnPortal() ? route('public.show', $election->public_id) : null, $election->isPublic() ? 'Hasil tampil di halaman publik.' : 'Hasil diumumkan (tidak tampil di halaman publik).'],
         ];
 
         return collect(self::STAGES)

@@ -152,6 +152,7 @@ class CandidateResource extends Resource
         return Election::query()
             ->whereNotIn('status', [ElectionStatus::Cancelled, ElectionStatus::Archived])
             ->when(Workspace::current(), fn (Builder $query, ElectionMode $mode): Builder => $query->where('mode', $mode))
+            ->tap(Workspace::limitResmiToManaged(...))
             ->latest('id')
             ->get();
     }

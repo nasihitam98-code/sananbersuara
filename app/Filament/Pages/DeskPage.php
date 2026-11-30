@@ -139,11 +139,7 @@ class DeskPage extends Page
     {
         // Disimpan per permintaan: halaman ini memanggilnya berkali-kali saat menggambar daftar (diperbarui tiap 3 detik).
         if (! $this->electionResolved) {
-            $this->electionCache = Election::query()
-                ->where('mode', ElectionMode::Resmi)
-                ->whereIn('status', [ElectionStatus::Ready, ElectionStatus::Berlangsung, ElectionStatus::Paused])
-                ->latest()
-                ->first();
+            $this->electionCache = Workspace::resmiElectionIn([ElectionStatus::Ready, ElectionStatus::Berlangsung, ElectionStatus::Paused]);
             $this->electionResolved = true;
         }
 

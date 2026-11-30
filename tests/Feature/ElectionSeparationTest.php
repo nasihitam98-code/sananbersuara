@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\ElectionMode;
 use App\Enums\ElectionStatus;
+use App\Filament\Pages\DeskPage;
+use App\Filament\Pages\DevicesPage;
+use App\Filament\Pages\MonitoringPage;
 use App\Filament\Resources\Units\Pages\ManageUnits;
 use App\Filament\Resources\Voters\Pages\ListVoters;
 use App\Filament\Resources\Voters\VoterResource;
@@ -17,7 +20,9 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
 use App\Models\VoterField;
+use App\Services\Voters\VoterRegistry;
 use App\Services\Voting\ElectionActivator;
+use App\Services\Voting\ElectionLifecycle;
 use App\Services\Voting\VotingException;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Actions\Testing\TestAction;
@@ -146,6 +151,53 @@ class ElectionSeparationTest extends TestCase
 
         // Pemilihan lain tidak tersentuh.
         $this->assertSame(1, Voter::query()->where('name', 'Mahasiswa Teknik')->count());
+    }
+
+    public function test_hari_h_pages_follow_the_entered_or_own_election(): void
+    {
+        $this->rt->forceFill(['status' => ElectionStatus::Ready])->save();
+        $this->kampus->forceFill(['status' => ElectionStatus::Ready])->save();
+
+        // Super Admin: pemilihan yang dimasuki (bukan sekadar yang terbaru).
+        $this->get(route('workspace.election', $this->rt->public_id));
+        $this->assertTrue(Livewire::test(MonitoringPage::class)->instance()->election()->is($this->rt));
+        $this->assertTrue(Livewire::test(DevicesPage::class)->instance()->election()->is($this->rt));
+
+        // Admin kelompok kampus: selalu pemilihan kelompoknya.
+        $adminFakultas = User::factory()->create();
+        $adminFakultas->forceFill(['must_change_password' => false, 'has_email_authentication' => true, 'unit_id' => Unit::query()->ofElection($this->kampus)->sole()->id])->save();
+        $adminFakultas->assignRole(User::ROLE_ADMIN_RT);
+        $this->actingAs($adminFakultas);
+
+        $this->assertTrue((new DeskPage)->election()->is($this->kampus));
+    }
+
+    public function test_only_the_active_election_can_start_and_show_on_the_public_page(): void
+    {
+        $this->rt->forceFill(['status' => ElectionStatus::Ready])->save();
+        $this->kampus->forceFill(['status' => ElectionStatus::Ready])->save();
+
+        $this->get('/')->assertSee('Pemilihan RT 2026')->assertDontSee('Pemilihan BEM');
+
+        try {
+            app(ElectionLifecycle::class)->start($this->kampus, $this->superAdmin);
+            $this->fail('Pemilihan yang belum aktif tidak boleh dimulai.');
+        } catch (VotingException $exception) {
+            $this->assertStringContainsString('belum aktif', $exception->getMessage());
+        }
+
+        app(ElectionActivator::class)->activate($this->kampus, $this->superAdmin);
+        $this->get('/')->assertSee('Pemilihan BEM')->assertDontSee('Pemilihan RT 2026');
+    }
+
+    public function test_preparing_one_election_is_not_frozen_while_another_runs(): void
+    {
+        $this->rt->forceFill(['status' => ElectionStatus::Berlangsung])->save();
+        $teknik = Unit::query()->ofElection($this->kampus)->sole();
+
+        $voter = app(VoterRegistry::class)->create(['name' => 'Mahasiswa Baru'], $teknik->id, $this->superAdmin);
+
+        $this->assertSame($teknik->id, $voter->unit_id);
     }
 
     public function test_running_election_cannot_be_purged(): void

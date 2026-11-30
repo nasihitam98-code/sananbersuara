@@ -83,6 +83,7 @@ class VerificationDesk extends Page
     {
         return Election::query()
             ->whereIn('status', [ElectionStatus::Ditutup, ElectionStatus::Verifikasi, ElectionStatus::Published, ElectionStatus::Unpublished])
+            ->tap(Workspace::limitResmiToManaged(...))
             ->latest()
             ->get();
     }

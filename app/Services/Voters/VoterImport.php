@@ -273,7 +273,7 @@ class VoterImport
      */
     public function import(array $rows, User $actor, bool $includeWarnings): array
     {
-        if ($this->registry->liveResmiElection() !== null) {
+        if ($this->registry->liveResmiElection($this->election ?? Election::active()) !== null) {
             throw VotingException::invalidState('Pemilihan sedang berlangsung: import dibekukan. Gunakan Tambah Pemilih Darurat.');
         }
 
