@@ -154,7 +154,7 @@
                                 <span class="w-10 flex-none pt-0.5 text-right text-lg font-bold tabular-nums text-gray-400">{{ $loop->iteration }}</span>
                                 <div>
                                 <p class="text-lg font-bold">{{ $voter->name }}</p>
-                                <p class="text-sm text-gray-500">{{ collect([$voter->rt_number ? 'No. absen '.$voter->rt_number : null, $voter->address])->filter()->implode(' · ') }}</p>
+                                <p class="text-sm text-gray-500">{{ $this->voterDetails($voter) }}</p>
                                 @if ($started)
                                     <p class="mt-1 flex flex-wrap gap-2 text-sm">
                                         @foreach ($election->ballots as $ballot)

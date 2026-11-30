@@ -35,7 +35,7 @@ class CreateVoter extends CreateRecord
 
         try {
             return app(VoterRegistry::class)->create(
-                collect($data)->only(['name', 'address', 'gender', 'birth_date', 'phone'])->all(),
+                collect($data)->only(['name', 'address', 'gender', 'birth_date', 'phone', 'extra_data'])->all(),
                 $unitId,
                 $user,
                 $data['nik'] ?? null,

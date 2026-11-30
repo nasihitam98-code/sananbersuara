@@ -8,6 +8,7 @@ use App\Enums\DeviceReleaseReason;
 use App\Enums\ElectionMode;
 use App\Enums\EmergencyAddReason;
 use App\Enums\PermitStatus;
+use App\Enums\VoterFieldType;
 use App\Filament\Pages\DeskPage;
 use App\Filament\Pages\DevicesPage;
 use App\Filament\Pages\MonitoringPage;
@@ -24,6 +25,7 @@ use App\Models\User;
 use App\Models\Voter;
 use App\Services\Devices\DeviceManager;
 use App\Services\Results\OfficialReportService;
+use App\Services\Voters\VoterFieldManager;
 use App\Services\Voters\VoterRegistry;
 use App\Services\Voting\ElectionLifecycle;
 use Database\Seeders\DatabaseSeeder;
@@ -265,6 +267,27 @@ class DeskPageTest extends TestCase
 
         $page->callAction(TestAction::make('grant')->arguments(['voter' => $voter->public_id]))
             ->assertSet('lastAssignment.booth', 'Bilik 1');
+    }
+
+    public function test_desk_shows_configured_columns_and_asks_required_ones_when_adding(): void
+    {
+        $this->actingAs($this->deskOfficer);
+        $this->deskOfficer->givePermissionTo(User::PERMISSION_MANAGE_VOTERS);
+        $nim = app(VoterFieldManager::class)->create(['label' => 'NIM', 'type' => VoterFieldType::Text, 'is_required' => true, 'show_on_desk' => true], $this->superAdmin);
+        $this->voter->forceFill(['extra_data' => ['nim' => '215150700111001']])->save();
+
+        $page = Livewire::withCookies([DeviceManager::COOKIE => $this->deskCookie])
+            ->test(DeskPage::class)
+            ->assertSee('NIM: 215150700111001')
+            ->callAction('emergencyAdd', ['name' => 'Mahasiswa Baru', 'reason' => EmergencyAddReason::BelumAdaDiDataAwal->value])
+            ->assertHasActionErrors(['extra_data.nim' => 'required']);
+
+        $page->fillForm(['extra_data' => ['nim' => '2200001']])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSee('NIM: 2200001');
+
+        $this->assertSame('2200001', Voter::query()->where('name', 'Mahasiswa Baru')->sole()->extraValue($nim->key));
     }
 
     public function test_emergency_voter_joins_the_list_and_is_removed_the_same_way(): void

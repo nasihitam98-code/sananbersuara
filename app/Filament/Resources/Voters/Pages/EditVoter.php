@@ -41,7 +41,7 @@ class EditVoter extends EditRecord
         try {
             return app(VoterRegistry::class)->update(
                 $record,
-                collect($data)->only(['name', 'address', 'gender', 'birth_date', 'phone'])->all(),
+                collect($data)->only(['name', 'address', 'gender', 'birth_date', 'phone', 'extra_data'])->all(),
                 auth()->user(),
                 $data['nik'] ?? null,
                 filled($data['nik'] ?? null),

@@ -10,12 +10,14 @@ use App\Models\Election;
 use App\Models\Permit;
 use App\Models\User;
 use App\Models\Voter;
+use App\Models\VoterField;
 use App\Services\AuditLogger;
 use App\Services\InternalNotifier;
 use App\Services\Voting\VotingException;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use SensitiveParameter;
 
 /**
@@ -71,7 +73,7 @@ class VoterRegistry
     }
 
     /**
-     * @param  array{name: string, address?: ?string, gender?: ?string, birth_date?: ?string, phone?: ?string}  $data
+     * @param  array{name: string, address?: ?string, gender?: ?string, birth_date?: ?string, phone?: ?string, extra_data?: ?array<string, mixed>}  $data
      */
     public function create(array $data, int $unitId, User $actor, #[SensitiveParameter] ?string $nik = null, bool $confirmedDifferentPerson = false, ?string $emergencyReason = null): Voter
     {
@@ -96,7 +98,7 @@ class VoterRegistry
         }
 
         $voter = DB::transaction(function () use ($data, $unitId, $actor, $nik, $live, $emergencyReason): Voter {
-            $voter = new Voter([...$data, 'address' => trim((string) ($data['address'] ?? ''))]);
+            $voter = new Voter([...$data, 'address' => trim((string) ($data['address'] ?? '')), 'extra_data' => $this->cleanExtra($data['extra_data'] ?? null)]);
             $voter->unit_id = $unitId;
             $voter->setNik($nik);
             $voter->created_by = $actor->id;
@@ -127,7 +129,7 @@ class VoterRegistry
     }
 
     /**
-     * @param  array{name: string, address?: ?string, gender?: ?string, birth_date?: ?string, phone?: ?string}  $data
+     * @param  array{name: string, address?: ?string, gender?: ?string, birth_date?: ?string, phone?: ?string, extra_data?: ?array<string, mixed>}  $data
      */
     public function update(Voter $voter, array $data, User $actor, #[SensitiveParameter] ?string $nik = null, bool $changeNik = false): Voter
     {
@@ -139,8 +141,19 @@ class VoterRegistry
             throw VotingException::invalidState($check['blocked']);
         }
 
-        $before = $voter->only(['name', 'address', 'gender', 'birth_date']);
-        $voter->fill([...$data, 'address' => trim((string) ($data['address'] ?? ''))]);
+        $before = $voter->only(['name', 'address', 'gender', 'birth_date', 'extra_data']);
+
+        // Kolom tambahan yang tidak ada di form (mis. sedang dimatikan) tetap tersimpan.
+        if (array_key_exists('extra_data', $data)) {
+            $data['extra_data'] = $this->cleanExtra([...($voter->extra_data ?? []), ...($data['extra_data'] ?? [])]);
+        }
+
+        // Kolom yang tidak dikirim (mis. Alamat sedang dimatikan) tidak ikut dikosongkan.
+        if (array_key_exists('address', $data)) {
+            $data['address'] = trim((string) $data['address']);
+        }
+
+        $voter->fill($data);
 
         if ($changeNik) {
             $voter->setNik($nik);
@@ -150,11 +163,30 @@ class VoterRegistry
 
         $this->audit->log('voter.updated', $voter, meta: [
             'before' => $before,
-            'after' => $voter->only(['name', 'address', 'gender', 'birth_date']),
+            'after' => $voter->only(['name', 'address', 'gender', 'birth_date', 'extra_data']),
             'nik_changed' => $changeNik,
         ], actor: $actor);
 
         return $voter;
+    }
+
+    /**
+     * Hanya kunci kolom tambahan yang terdaftar; nilai kosong dibuang.
+     *
+     * @param  array<string, mixed>|null  $extra
+     * @return array<string, string>|null
+     */
+    private function cleanExtra(?array $extra): ?array
+    {
+        $keys = VoterField::query()->where('is_builtin', false)->pluck('key')->all();
+
+        $clean = collect($extra ?? [])
+            ->only($keys)
+            ->map(fn ($value): string => Str::of((string) $value)->squish()->limit(190, '')->toString())
+            ->filter(fn (string $value): bool => $value !== '')
+            ->all();
+
+        return $clean === [] ? null : $clean;
     }
 
     /**

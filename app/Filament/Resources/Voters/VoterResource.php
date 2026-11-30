@@ -8,10 +8,12 @@ use App\Filament\Pages\ImportVoters;
 use App\Filament\Resources\Voters\Pages\CreateVoter;
 use App\Filament\Resources\Voters\Pages\EditVoter;
 use App\Filament\Resources\Voters\Pages\ListVoters;
+use App\Filament\Support\VoterFieldInputs;
 use App\Filament\Support\Workspace;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
+use App\Models\VoterField;
 use App\Services\Voters\VoterRegistry;
 use App\Services\Voting\VotingException;
 use BackedEnum;
@@ -19,7 +21,6 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -75,6 +76,7 @@ class VoterResource extends Resource
         /** @var User $user */
         $user = auth()->user();
         $liveElection = app(VoterRegistry::class)->liveResmiElection();
+        [$requiredFields, $optionalFields] = VoterField::activeFields()->partition(fn (VoterField $field): bool => $field->is_required);
 
         return $schema
             ->components([
@@ -93,28 +95,19 @@ class VoterResource extends Resource
                             ->visible($user->isSuperAdmin())
                             ->disabledOn('edit')
                             ->helperText(fn (string $operation): ?string => $operation === 'edit' ? 'Koreksi RT dilakukan lewat tombol "Koreksi RT" (Super Admin, dengan alasan).' : null),
+                        // Kolom wajib dari Kolom Data Pemilih (mis. NIM) ikut di sini.
+                        ...VoterFieldInputs::for($requiredFields),
                         Checkbox::make('confirm_different_person')
                             ->label('Saya sudah memastikan ini orang yang berbeda (jika muncul peringatan nama sama)')
                             ->columnSpanFull(),
                     ]),
-                // Hanya di Ubah: form Buat cukup nama + RT (keputusan pemilik 2026-10-22). Dilengkapi bila perlu, mis. nama kembar.
+                // Form Buat tetap ringkas (keputusan pemilik 2026-10-22): kolom opsional hanya di Ubah.
                 Section::make('Data tambahan (opsional)')
                     ->description('Boleh dikosongkan. Alamat membantu membedakan nama kembar di Meja Izin.')
                     ->columnSpanFull()
                     ->columns(2)
-                    ->visible(fn (string $operation): bool => $operation === 'edit')
-                    ->schema([
-                        TextInput::make('address')->label('Alamat singkat / no. rumah')->maxLength(190),
-                        Select::make('gender')->label('Jenis kelamin')->options(['L' => 'Laki-laki', 'P' => 'Perempuan']),
-                        DatePicker::make('birth_date')->label('Tanggal lahir')->native(false)->displayFormat('d-m-Y')->maxDate(now()),
-                        TextInput::make('nik')
-                            ->label('NIK (opsional)')
-                            ->helperText(fn (?Voter $record): string => 'Tidak disimpan penuh, hanya 4 digit terakhir dan sidik acak untuk cek duplikat.'.($record?->nik_last4 ? ' Saat ini: '.$record->maskedNik().'. Kosongkan jika tidak diubah.' : ''))
-                            ->length(16)
-                            ->numeric()
-                            ->autocomplete(false),
-                        TextInput::make('phone')->label('No. HP (opsional)')->tel()->maxLength(15),
-                    ]),
+                    ->visible(fn (string $operation): bool => $operation === 'edit' && $optionalFields->isNotEmpty())
+                    ->schema(VoterFieldInputs::for($optionalFields)),
                 // Hanya saat membuat DAN ada pemilihan Resmi berlangsung (visibleOn() sendirian menimpa syarat ini).
                 Section::make('Tambah darurat saat pemilihan berlangsung')
                     ->columnSpanFull()
@@ -156,9 +149,7 @@ class VoterResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('name')->label('Nama')->searchable(query: fn (Builder $query, string $search): Builder => $query->where('name_search', 'like', '%'.addcslashes(mb_strtolower($search), '%_\\').'%'))->weight('bold'),
                 TextColumn::make('unit.name')->label('RT')->sortable(),
-                // Form Buat cukup nama + RT, jadi alamat/NIK biasanya kosong: disembunyikan, bisa dimunculkan dari ikon kolom.
-                TextColumn::make('address')->label('Alamat')->limit(30)->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('nik_last4')->label('NIK')->formatStateUsing(fn (Voter $record): string => $record->maskedNik())->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                ...static::fieldColumns(),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
                 // Hanya yang ditambah saat pemilihan berlangsung diberi label; lainnya kosong (bukan ❌ merah yang terlihat seperti galat).
                 TextColumn::make('emergency')
@@ -251,6 +242,29 @@ class VoterResource extends Resource
                     ->color('gray')
                     ->url(fn (): string => route('voters.template')),
             ]);
+    }
+
+    /**
+     * Satu kolom tabel per kolom data aktif. Kolom bawaan biasanya kosong (form Buat ringkas) jadi tersembunyi, bisa
+     * dimunculkan dari ikon kolom; kolom tambahan (mis. NIM) tampil dan bisa dicari dari kotak Cari.
+     *
+     * @return array<int, TextColumn>
+     */
+    public static function fieldColumns(): array
+    {
+        return VoterField::activeFields()->map(fn (VoterField $field): TextColumn => TextColumn::make('field_'.$field->key)
+            ->label($field->label)
+            ->state(fn (Voter $record): ?string => $field->displayValue($record))
+            ->placeholder('-')
+            ->limit(30)
+            ->toggleable(isToggledHiddenByDefault: $field->is_builtin)
+            ->searchable(
+                condition: $field->isCustom(),
+                query: fn (Builder $query, string $search): Builder => $query->whereRaw(
+                    'JSON_UNQUOTE(JSON_EXTRACT(extra_data, ?)) LIKE ?',
+                    ['$."'.$field->key.'"', '%'.addcslashes(trim($search), '%_\\').'%'],
+                ),
+            ))->values()->all();
     }
 
     /**

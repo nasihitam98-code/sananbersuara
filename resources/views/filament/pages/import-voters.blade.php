@@ -2,7 +2,13 @@
     @if ($rows === [])
         <x-filament::section>
             <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">
-                Kolom template: <strong>nama, rt</strong> (wajib); alamat, jenis_kelamin (L/P), tanggal_lahir (31-12-1970), nik (16 digit), no_hp boleh kosong.
+                @php([$requiredFields, $optionalFields] = app(\App\Services\Voters\VoterImport::class)->fields()->partition(fn ($field) => $field->is_required))
+                @php($hint = fn ($field) => $field->importHeader().match ($field->key) { 'gender' => ' (L/P)', 'birth_date' => ' (31-12-1970)', 'nik' => ' (16 digit)', default => '' })
+                Kolom template: <strong>{{ collect(['nama', 'rt'])->merge($requiredFields->map($hint))->implode(', ') }}</strong> (wajib).
+                @if ($optionalFields->isNotEmpty())
+                    Boleh kosong: {{ $optionalFields->map($hint)->implode(', ') }}.
+                @endif
+                Kolom diatur Super Admin di <strong>Kolom Data Pemilih</strong>; unduh template terbaru setelah kolom diubah.
                 Hanya punya daftar nama? Lebih cepat lewat <strong>Tambah banyak pemilih</strong> di daftar pemilih (tempel "Nama | RT").
                 Maksimal {{ \App\Services\Voters\VoterImport::MAX_ROWS }} baris, 5 MB.
                 <a class="text-primary-600 underline" href="{{ route('voters.template') }}">Unduh template</a>
@@ -41,7 +47,7 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="text-left text-gray-500">
-                        <tr><th class="py-1 pe-3">Baris</th><th class="pe-3">Nama</th><th class="pe-3">RT</th><th class="pe-3">Alamat</th><th>Keterangan</th></tr>
+                        <tr><th class="py-1 pe-3">Baris</th><th class="pe-3">Nama</th><th class="pe-3">RT</th><th class="pe-3">Alamat</th><th class="pe-3">Data lain</th><th>Keterangan</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)
@@ -50,6 +56,7 @@
                                 <td class="pe-3">{{ $row['name'] }}</td>
                                 <td class="pe-3">{{ $row['unit'] }}</td>
                                 <td class="pe-3">{{ $row['address'] }}</td>
+                                <td class="pe-3">{{ $row['extra'] ?? '' }}</td>
                                 <td>
                                     @foreach ($row['errors'] as $error)
                                         <p class="text-danger-600">✗ {{ $error }}</p>

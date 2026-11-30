@@ -25,8 +25,9 @@ class VoterTemplateController extends Controller
         $path = tempnam(sys_get_temp_dir(), 'tpl').'.xlsx';
         $writer = new Writer;
         $writer->openToFile($path);
-        $writer->addRow(Row::fromValues(VoterImport::HEADERS));
-        $writer->addRow(Row::fromValues(['Budi Santoso', $user->unit?->code ?? '01', 'Jl. Mawar 12', 'L', '31-12-1970', '', '']));
+        $import = app(VoterImport::class);
+        $writer->addRow(Row::fromValues($import->headers()));
+        $writer->addRow(Row::fromValues($import->exampleRow($user->unit?->code)));
         $writer->close();
 
         return response()->download($path, 'template-data-pemilih.xlsx')->deleteFileAfterSend();

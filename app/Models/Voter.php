@@ -17,7 +17,7 @@ use SensitiveParameter;
  * Pemilih terdaftar (Mode Resmi). RT (unit_id) tidak bisa diisi lewat mass assignment;
  * hanya diset oleh alur yang sudah memeriksa hak akses (Admin RT = RT sendiri).
  */
-#[Fillable(['name', 'address', 'gender', 'birth_date', 'phone'])]
+#[Fillable(['name', 'address', 'gender', 'birth_date', 'phone', 'extra_data'])]
 #[Hidden(['nik_hash', 'phone'])]
 #[RouteKey('public_id')]
 class Voter extends Model
@@ -74,7 +74,16 @@ class Voter extends Model
             'phone' => 'encrypted',
             'is_active' => 'boolean',
             'added_during_live' => 'boolean',
+            'extra_data' => 'array',
         ];
+    }
+
+    /**
+     * Nilai kolom tambahan (diatur di Kolom Data Pemilih), mis. extraValue('nim').
+     */
+    public function extraValue(string $key): mixed
+    {
+        return $this->extra_data[$key] ?? null;
     }
 
     /**

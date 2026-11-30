@@ -14,6 +14,7 @@ use App\Enums\PermitStatus;
 use App\Enums\TpsPauseReason;
 use App\Enums\VoteStatus;
 use App\Filament\Support\Reauthenticate;
+use App\Filament\Support\VoterFieldInputs;
 use App\Filament\Support\Workspace;
 use App\Models\Attendee;
 use App\Models\BallotVoter;
@@ -25,6 +26,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Models\VoteCorrection;
 use App\Models\Voter;
+use App\Models\VoterField;
 use App\Services\Corrections\CorrectionService;
 use App\Services\Devices\DeviceManager;
 use App\Services\Permits\PermitManager;
@@ -87,6 +89,9 @@ class DeskPage extends Page
     private ?Device $deskCache = null;
 
     private bool $deskResolved = false;
+
+    /** @var Collection<int, VoterField>|null */
+    private ?Collection $deskFieldsCache = null;
 
     /**
      * Penugasan terakhir: "Silakan ke Bilik N".
@@ -284,6 +289,20 @@ class DeskPage extends Page
     }
 
     /**
+     * Keterangan pengenal di bawah nama: No. absen dan kolom bertanda "Tampil di Meja Izin" (alamat tanpa judul, lainnya
+     * "NIM: 123"). Daftar kolom dibaca sekali per render.
+     */
+    public function voterDetails(Voter $voter): string
+    {
+        $this->deskFieldsCache ??= VoterField::activeFields()->where('show_on_desk', true)->values();
+
+        return collect([$voter->rt_number ? 'No. absen '.$voter->rt_number : null])
+            ->merge($this->deskFieldsCache->map(fn (VoterField $field): ?string => ($value = $field->displayValue($voter)) === null ? null : ($field->key === 'address' ? $value : "{$field->label}: {$value}")))
+            ->filter()
+            ->implode(' · ');
+    }
+
+    /**
      * Partisipasi RT sendiri per surat suara (tanpa angka per calon).
      *
      * @return array<int, array{title: string, eligible: int, voted: int, percent: float}>
@@ -316,7 +335,7 @@ class DeskPage extends Page
             ->size('lg')
             ->requiresConfirmation()
             ->modalHeading(fn (array $arguments): string => 'Izinkan '.($this->voterFromArguments($arguments)?->name ?? '').' memilih?')
-            ->modalDescription(fn (array $arguments): string => 'Pastikan orangnya benar.'.(filled($this->voterFromArguments($arguments)?->address) ? ' Alamat: '.$this->voterFromArguments($arguments)->address.'.' : ''))
+            ->modalDescription(fn (array $arguments): string => 'Pastikan orangnya benar.'.(($voter = $this->voterFromArguments($arguments)) !== null && filled($details = $this->voterDetails($voter)) ? " {$details}." : ''))
             ->modalSubmitActionLabel('Ya, izinkan')
             ->action(function (array $arguments): void {
                 $voter = $this->voterFromArguments($arguments);
@@ -351,16 +370,18 @@ class DeskPage extends Page
             ->modalSubmitActionLabel('Tambahkan')
             ->schema([
                 TextInput::make('name')->label('Nama lengkap')->required()->minLength(3)->maxLength(120),
+                // Kolom wajib dari Kolom Data Pemilih (mis. NIM); kolom opsional bisa dilengkapi nanti di Data Pemilih.
+                ...VoterFieldInputs::for(VoterField::activeFields()->where('is_required', true)),
                 Select::make('reason')->label('Alasan')->options(EmergencyAddReason::class)->required(),
                 Checkbox::make('confirm_different_person')->label('Orang berbeda (jika muncul peringatan nama sama)'),
             ])
             ->action(function (array $data, Action $action): void {
                 try {
                     $voter = app(VoterRegistry::class)->create(
-                        ['name' => $data['name']],
+                        collect($data)->only(['name', 'address', 'gender', 'birth_date', 'phone', 'extra_data'])->all(),
                         (int) $this->user()->unit_id,
                         $this->user(),
-                        null,
+                        $data['nik'] ?? null,
                         (bool) ($data['confirm_different_person'] ?? false),
                         $data['reason'] instanceof EmergencyAddReason ? $data['reason']->value : (string) $data['reason'],
                     );
