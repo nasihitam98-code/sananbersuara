@@ -6,6 +6,7 @@ use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Support\PasswordHint;
+use App\Filament\Support\Workspace;
 use App\Models\Unit;
 use App\Models\User;
 use BackedEnum;
@@ -102,7 +103,7 @@ class UserResource extends Resource
                             ->required(),
                         Select::make('unit_id')
                             ->label('RT')
-                            ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                            ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             ->visible(fn (Get $get): bool => $get('role') === User::ROLE_ADMIN_RT)
                             ->required(fn (Get $get): bool => $get('role') === User::ROLE_ADMIN_RT),
                         CheckboxList::make('permissions')

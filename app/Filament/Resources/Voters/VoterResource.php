@@ -58,7 +58,7 @@ class VoterResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return Workspace::shows(ElectionMode::Resmi);
+        return Workspace::showsInElection(ElectionMode::Resmi);
     }
 
     public static function getEloquentQuery(): Builder
@@ -68,7 +68,9 @@ class VoterResource extends Resource
 
         return parent::getEloquentQuery()
             ->with('unit')
-            ->when(! $user->isSuperAdmin(), fn (Builder $query) => $query->where('unit_id', $user->unit_id ?? 0));
+            ->when(! $user->isSuperAdmin(), fn (Builder $query) => $query->where('unit_id', $user->unit_id ?? 0))
+            // Super Admin: hanya pemilih RT/kelompok milik pemilihan yang sedang dimasuki.
+            ->when($user->isSuperAdmin(), fn (Builder $query) => $query->whereIn('unit_id', Unit::query()->ofElection(Workspace::managedElection())->select('id')));
     }
 
     public static function form(Schema $schema): Schema
@@ -88,9 +90,9 @@ class VoterResource extends Resource
                         TextInput::make('name')->label('Nama lengkap')->required()->minLength(3)->maxLength(120),
                         Select::make('unit_id')
                             ->label('RT')
-                            ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                            ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             // Dari tombol "Tambah pemilih RT 03" di tab RT: sudah terisi.
-                            ->default(fn (): ?int => filled(request()->query('rt')) ? Unit::query()->where('code', (string) request()->query('rt'))->value('id') : null)
+                            ->default(fn (): ?int => filled(request()->query('rt')) ? Unit::query()->ofElection(Workspace::managedElection())->where('code', (string) request()->query('rt'))->value('id') : null)
                             ->required()
                             ->visible($user->isSuperAdmin())
                             ->disabledOn('edit')
@@ -182,7 +184,7 @@ class VoterResource extends Resource
                     ->color('gray')
                     ->visible(fn (): bool => auth()->user()->isSuperAdmin())
                     ->schema([
-                        Select::make('unit_id')->label('RT yang benar')->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())->required(),
+                        Select::make('unit_id')->label('RT yang benar')->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())->required(),
                         Textarea::make('reason')->label('Alasan koreksi')->required()->maxLength(500),
                     ])
                     ->action(fn (Voter $record, array $data) => static::run(fn () => app(VoterRegistry::class)->moveUnit($record, (int) $data['unit_id'], $data['reason'], auth()->user()), 'RT dikoreksi.')),

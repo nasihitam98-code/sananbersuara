@@ -71,7 +71,7 @@ class DeskPage extends Page
 
     public static function shouldRegisterNavigation(): bool
     {
-        return Workspace::shows(ElectionMode::Resmi);
+        return Workspace::showsInElection(ElectionMode::Resmi);
     }
 
     public string $search = '';

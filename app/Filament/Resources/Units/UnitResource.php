@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Units;
 
+use App\Enums\ElectionMode;
 use App\Filament\Resources\Units\Pages\ManageUnits;
+use App\Filament\Support\Workspace;
 use App\Models\Unit;
 use App\Services\AuditLogger;
 use BackedEnum;
@@ -18,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use UnitEnum;
 
@@ -39,6 +42,19 @@ class UnitResource extends Resource
     protected static ?string $pluralModelLabel = 'Daftar RT';
 
     protected static ?string $slug = 'rt';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return Workspace::showsInElection(ElectionMode::Resmi) && parent::shouldRegisterNavigation();
+    }
+
+    /**
+     * Hanya RT/kelompok milik pemilihan yang sedang dimasuki.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('election_id', Workspace::managedElection()?->id ?? 0);
+    }
 
     /**
      * Nomor RT selalu minimal dua angka: "3" dan "003" menjadi "03".
@@ -62,7 +78,7 @@ class UnitResource extends Resource
                     ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? static::normalizeCode($state) : $state)
                     ->maxLength(3)
                     ->rule(fn (?Unit $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                        $taken = filled($value) && Unit::query()
+                        $taken = filled($value) && static::getEloquentQuery()
                             ->where('code', static::normalizeCode((string) $value))
                             ->when($record, fn ($query) => $query->whereKeyNot($record->getKey()))
                             ->exists();
@@ -93,7 +109,7 @@ class UnitResource extends Resource
                     ->numeric()
                     ->minValue(0)
                     ->maxValue(999)
-                    ->default(fn (): int => (int) Unit::query()->max('sort') + 1),
+                    ->default(fn (): int => (int) static::getEloquentQuery()->max('sort') + 1),
             ]);
     }
 

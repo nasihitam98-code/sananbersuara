@@ -34,6 +34,9 @@ class UserAccountTest extends TestCase
         $this->superAdmin = User::factory()->create(['email' => 'ketua@contoh.test']);
         $this->superAdmin->forceFill(['must_change_password' => false, 'has_email_authentication' => true])->save();
         $this->superAdmin->assignRole(User::ROLE_SUPER_ADMIN);
+
+        // RT pilihan akun Admin RT milik pemilihan aktif.
+        Election::factory()->create(['mode' => ElectionMode::Resmi]);
     }
 
     public function test_new_admin_rt_gets_both_permissions_by_default_and_returns_to_the_list(): void

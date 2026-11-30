@@ -70,7 +70,7 @@ class ListVoters extends ListRecords
 
         $counts = Voter::query()->where('is_active', true)->selectRaw('unit_id, count(*) as total')->groupBy('unit_id')->pluck('total', 'unit_id');
 
-        return Unit::query()->orderBy('sort')->get()
+        return Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->get()
             ->mapWithKeys(fn (Unit $unit): array => [$unit->code => Tab::make($unit->name)
                 ->badge((int) ($counts[$unit->id] ?? 0))
                 // Saat mencari nama, cari di semua RT (kolom RT menunjukkan RT-nya): nama di RT lain tetap ketemu.
@@ -88,7 +88,7 @@ class ListVoters extends ListRecords
     private function activeUnit(): ?Unit
     {
         return filled($this->activeTab) && $this->activeTab !== 'semua'
-            ? Unit::query()->where('code', $this->activeTab)->first()
+            ? Unit::query()->ofElection(Workspace::managedElection())->where('code', $this->activeTab)->first()
             : null;
     }
 
@@ -114,7 +114,7 @@ class ListVoters extends ListRecords
             ->schema([
                 Select::make('unit_id')
                     ->label('RT untuk baris tanpa RT (opsional)')
-                    ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                    ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                     ->placeholder('Kosong (RT ditulis per baris)')
                     // Bawaan: RT dari tab yang sedang dibuka, jadi cukup tempel nama.
                     ->default(fn (): ?int => $this->activeUnit()?->id)
@@ -130,7 +130,7 @@ class ListVoters extends ListRecords
             ])
             ->action(function (array $data, Action $action) use ($user): void {
                 $defaultCode = $user->isSuperAdmin()
-                    ? Unit::query()->find($data['unit_id'] ?? null)?->code
+                    ? Unit::query()->ofElection(Workspace::managedElection())->find($data['unit_id'] ?? null)?->code
                     : $user->unit?->code;
 
                 try {

@@ -30,7 +30,8 @@ class EligibilitySnapshot
         return match ($ballot->scope) {
             BallotScope::PerRt => $ballot->candidates()->reorder()->whereNotNull('unit_id')->distinct()->pluck('unit_id'),
             BallotScope::RtTertentu => $ballot->units()->pluck('units.id'),
-            BallotScope::SemuaRt => DB::table('units')->pluck('id'),
+            // Semua RT/kelompok milik pemilihan surat suara ini, bukan pemilihan lain.
+            BallotScope::SemuaRt => DB::table('units')->where('election_id', $ballot->election_id)->pluck('id'),
             BallotScope::DaftarHadir => collect(),
         };
     }

@@ -231,7 +231,7 @@ class CandidateResource extends Resource
                             ->visibleOn('create'),
                         Select::make('unit_id')
                             ->label('RT calon')
-                            ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                            ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             ->helperText('Surat suara per RT: calon hanya tampil untuk pemilih RT ini.')
                             ->visible(fn (Get $get, ?Candidate $record): bool => static::ballotIsPerUnit($record?->ballot_id ?? $get('ballot_id')))
                             ->required(fn (Get $get, ?Candidate $record): bool => static::ballotIsPerUnit($record?->ballot_id ?? $get('ballot_id')))
@@ -239,7 +239,7 @@ class CandidateResource extends Resource
                             ->live(),
                         Select::make('origin_unit_id')
                             ->label('Asal RT (opsional)')
-                            ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                            ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             ->placeholder('Tidak diisi')
                             ->helperText('Mis. calon RW perwakilan RT 03. Tampil di surat suara dan hasil.')
                             ->visible(fn (Get $get, ?Candidate $record): bool => filled($record?->ballot_id ?? $get('ballot_id')) && ! static::ballotIsPerUnit($record?->ballot_id ?? $get('ballot_id'))),
@@ -442,7 +442,7 @@ class CandidateResource extends Resource
                     ->placeholder('-'),
                 SelectColumn::make('origin_unit_id')
                     ->label('Asal RT')
-                    ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                    ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                     ->placeholder('-')
                     ->extraInputAttributes(['style' => 'width: 7.5rem'])
                     ->toggleable(isToggledHiddenByDefault: true)

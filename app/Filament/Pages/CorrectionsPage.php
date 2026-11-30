@@ -51,7 +51,7 @@ class CorrectionsPage extends Page
      */
     public static function shouldRegisterNavigation(): bool
     {
-        return Workspace::shows(ElectionMode::Resmi) && ! DeskPage::canAccess();
+        return Workspace::showsInElection(ElectionMode::Resmi) && ! DeskPage::canAccess();
     }
 
     public string $search = '';

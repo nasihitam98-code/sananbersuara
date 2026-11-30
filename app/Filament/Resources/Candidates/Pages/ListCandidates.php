@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Candidates\Pages;
 
 use App\Filament\Resources\Candidates\CandidateResource;
+use App\Filament\Support\Workspace;
 use App\Models\Ballot;
 use App\Models\Unit;
 use App\Services\Candidates\CandidateBulkImporter;
@@ -39,7 +40,7 @@ class ListCandidates extends ListRecords
                     Select::make('default_origin_unit_id')
                         ->label('Semua calon dari RT yang sama? (opsional)')
                         ->helperText('Pilih RT hanya bila semua calon di daftar berasal dari RT yang sama. Bila RT-nya beda-beda, biarkan kosong dan tulis RT di tiap baris, mis. Budi Santoso | RT 03.')
-                        ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                        ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                         ->placeholder('Kosong (RT ditulis per baris)')
                         ->visible(fn (Get $get): bool => filled($get('ballot_id')) && ! CandidateResource::ballotIsPerUnit($get('ballot_id'))),
                     Textarea::make('names')
@@ -134,7 +135,7 @@ class ListCandidates extends ListRecords
                     ->label('RT calon (bila semua dari RT yang sama)')
                     ->helperText('Boleh dikosongkan bila RT ditulis di tiap baris, mis. "Budi Santoso | RT 03". Dengan begitu calon Ketua RT semua RT bisa ditempel sekaligus.')
                     ->placeholder('Kosong (RT ditulis per baris)')
-                    ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                    ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                     ->visible(fn (Get $get): bool => CandidateResource::ballotIsPerUnit($get('ballot_id'))),
             ];
         }
@@ -149,7 +150,7 @@ class ListCandidates extends ListRecords
                 ->live(),
             Select::make('unit_id')
                 ->label('RT calon')
-                ->options(fn (): array => Unit::query()->orderBy('sort')->pluck('name', 'id')->all())
+                ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                 ->visible(fn (Get $get): bool => CandidateResource::ballotIsPerUnit($get('ballot_id')))
                 ->required(fn (Get $get): bool => CandidateResource::ballotIsPerUnit($get('ballot_id'))),
         ];

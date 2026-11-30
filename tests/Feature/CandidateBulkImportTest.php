@@ -49,6 +49,15 @@ class CandidateBulkImportTest extends TestCase
         $this->ballot = Ballot::factory()->for(Election::factory())->create(['max_candidates' => 27]);
     }
 
+    /**
+     * RT bawaan menjadi milik pemilihan tes ini (pilihan RT/asal RT hanya dari pemilihan aktif/yang dimasuki).
+     */
+    private function ownUnits(Election $election): void
+    {
+        Unit::query()->update(['election_id' => $election->id]);
+        $election->forceFill(['is_active' => true])->save();
+    }
+
     private function importer(): CandidateBulkImporter
     {
         return app(CandidateBulkImporter::class);
@@ -105,6 +114,7 @@ class CandidateBulkImportTest extends TestCase
 
     public function test_origin_rt_column_is_read_for_rw_ballots(): void
     {
+        $this->ownUnits($this->ballot->election);
         $rt03 = Unit::query()->where('code', '03')->firstOrFail();
         $rt05 = Unit::query()->where('code', '05')->firstOrFail();
 
@@ -124,6 +134,7 @@ class CandidateBulkImportTest extends TestCase
 
         // Surat suara per RT: RT di baris menentukan RT calon (bukan asal RT), mengalahkan RT yang dipilih.
         $perRt = Ballot::factory()->for(Election::factory())->create(['scope' => BallotScope::PerRt]);
+        $this->ownUnits($perRt->election);
         $this->importer()->import($perRt, $rt03->id, 'Calon RT | RT 05', $this->superAdmin);
         $candidate = $perRt->candidates()->firstOrFail();
         $this->assertNull($candidate->origin_unit_id, 'Surat suara per RT tidak memakai asal RT');
@@ -132,6 +143,7 @@ class CandidateBulkImportTest extends TestCase
 
     public function test_saving_a_candidate_returns_to_the_table_which_shows_the_origin_rt(): void
     {
+        $this->ownUnits($this->ballot->election);
         $this->actingAs($this->superAdmin);
         $candidate = Candidate::factory()->for($this->ballot)->create(['number' => 1, 'name' => 'Calon RW Satu']);
         $rt02 = Unit::query()->where('code', '02')->firstOrFail();
@@ -172,6 +184,7 @@ class CandidateBulkImportTest extends TestCase
     public function test_rt_candidates_of_several_rts_can_be_pasted_at_once(): void
     {
         $perRt = Ballot::factory()->for(Election::factory())->create(['scope' => BallotScope::PerRt]);
+        $this->ownUnits($perRt->election);
         $rt01 = Unit::query()->where('code', '01')->firstOrFail();
 
         $count = $this->importer()->import($perRt, null, "Budi | RT 01\nSiti | RT 01\nAgus | RT 2\nDewi | 02", $this->superAdmin);
@@ -219,6 +232,7 @@ class CandidateBulkImportTest extends TestCase
 
     public function test_default_origin_rt_applies_to_rows_without_rt(): void
     {
+        $this->ownUnits($this->ballot->election);
         $rt02 = Unit::query()->where('code', '02')->firstOrFail();
         $rt07 = Unit::query()->where('code', '07')->firstOrFail();
 
@@ -259,6 +273,7 @@ class CandidateBulkImportTest extends TestCase
     public function test_per_rt_ballot_needs_rt_and_started_election_is_locked(): void
     {
         $perRt = Ballot::factory()->for(Election::factory())->create(['scope' => BallotScope::PerRt]);
+        $this->ownUnits($perRt->election);
 
         try {
             $this->importer()->import($perRt, null, 'Calon RT', $this->superAdmin);
@@ -330,6 +345,7 @@ class CandidateBulkImportTest extends TestCase
 
     public function test_quick_edit_in_table_validates_and_is_audited(): void
     {
+        $this->ownUnits($this->ballot->election);
         $this->actingAs($this->superAdmin);
         $first = Candidate::factory()->for($this->ballot)->create(['number' => 1, 'name' => 'Salah Ketik']);
         Candidate::factory()->for($this->ballot)->create(['number' => 2, 'name' => 'Ibu Sumiati']);

@@ -125,6 +125,12 @@ class Workspace
     public static function election(): ?Election
     {
         $user = auth()->user();
+
+        // Admin RT tidak memilih: selalu pemilihan pemilik RT-nya.
+        if ($user instanceof User && ! $user->isSuperAdmin() && static::current() === ElectionMode::Resmi && $user->unit?->election !== null) {
+            return $user->unit->election;
+        }
+
         $elections = static::elections();
         $chosen = session(static::ELECTION_SESSION_KEY);
         $focused = $chosen === null ? null : $elections->firstWhere('public_id', $chosen);
@@ -190,7 +196,7 @@ class Workspace
      */
     public static function showsInElection(ElectionMode ...$modes): bool
     {
-        return static::shows(...$modes) && (static::current() !== ElectionMode::Dadakan || static::election() !== null);
+        return static::shows(...$modes) && static::election() !== null;
     }
 
     /**

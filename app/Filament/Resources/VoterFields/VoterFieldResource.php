@@ -50,7 +50,7 @@ class VoterFieldResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
-        return Workspace::shows(ElectionMode::Resmi) && parent::shouldRegisterNavigation();
+        return Workspace::showsInElection(ElectionMode::Resmi) && parent::shouldRegisterNavigation();
     }
 
     /**

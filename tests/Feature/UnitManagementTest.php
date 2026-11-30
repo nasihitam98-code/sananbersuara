@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ElectionMode;
 use App\Filament\Resources\Units\Pages\ManageUnits;
 use App\Filament\Resources\Units\UnitResource;
 use App\Models\AuditLog;
+use App\Models\Election;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Voter;
@@ -31,7 +33,12 @@ class UnitManagementTest extends TestCase
         $this->superAdmin = User::factory()->create();
         $this->superAdmin->forceFill(['must_change_password' => false, 'has_email_authentication' => true])->save();
         $this->superAdmin->assignRole(User::ROLE_SUPER_ADMIN);
+
+        // Daftar RT milik pemilihan: pemilihan Resmi aktif ini memiliki RT 01–09 dari seeder.
+        $this->election = Election::factory()->create(['mode' => ElectionMode::Resmi]);
     }
+
+    private Election $election;
 
     public function test_add_rt_up_to_number_creates_only_missing_ones(): void
     {
@@ -77,7 +84,7 @@ class UnitManagementTest extends TestCase
     public function test_delete_only_unused_rt(): void
     {
         $this->actingAs($this->superAdmin);
-        $empty = Unit::factory()->create(['code' => '20', 'name' => 'RT 20', 'sort' => 20]);
+        $empty = Unit::factory()->for($this->election)->create(['code' => '20', 'name' => 'RT 20', 'sort' => 20]);
         $used = Unit::query()->where('code', '03')->firstOrFail();
         Voter::factory()->for($used)->create();
 

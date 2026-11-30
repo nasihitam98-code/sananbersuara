@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\ElectionMode;
 use App\Enums\StaffRole;
+use App\Filament\Pages\DevicesPage;
 use App\Filament\Pages\SiteSettings;
 use App\Filament\Resources\Elections\ElectionResource;
 use App\Filament\Resources\Elections\Pages\CreateElection;
+use App\Filament\Resources\Voters\VoterResource;
 use App\Filament\Support\Workspace;
 use App\Models\AppSetting;
 use App\Models\AuditLog;
@@ -105,16 +107,26 @@ class HomeGuideTest extends TestCase
             ->assertDontSee('Data Pemilih');
     }
 
-    public function test_resmi_workspace_shows_only_resmi_menu(): void
+    public function test_resmi_workspace_shows_election_list_first_and_menus_after_entering(): void
     {
+        $resmi = Election::factory()->create(['mode' => ElectionMode::Resmi, 'name' => 'Pemilihan RT Contoh']);
+
+        // Awal: hanya daftar pemilihan, menu pemilihan belum ada.
         $this->actingAs($this->superAdmin)
             ->withSession([Workspace::SESSION_KEY => ElectionMode::Resmi->value])
             ->get('/admin')
             ->assertSee('Mode Resmi')
-            ->assertSee('Perangkat')
-            ->assertSee('Data Pemilih')
+            ->assertSee('Pemilihan RT Contoh')
+            ->assertDontSee(VoterResource::getUrl(), false)
+            ->assertDontSee(DevicesPage::getUrl(), false)
             ->assertDontSee('Meja Pintu')
             ->assertDontSee('Penjaringan Calon RW');
+
+        $this->get(route('workspace.election', $resmi->public_id));
+        $this->get('/admin')
+            ->assertSee(VoterResource::getUrl(), false)
+            ->assertSee(DevicesPage::getUrl(), false)
+            ->assertDontSee('Meja Pintu');
     }
 
     public function test_door_staff_goes_straight_to_dadakan_and_cannot_switch_to_resmi(): void

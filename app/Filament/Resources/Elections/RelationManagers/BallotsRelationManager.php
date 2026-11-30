@@ -58,7 +58,7 @@ class BallotsRelationManager extends RelationManager
                     ->live(),
                 Select::make('units')
                     ->label('RT yang berhak')
-                    ->relationship('units', 'name')
+                    ->relationship('units', 'name', fn ($query) => $query->where('units.election_id', $election->id))
                     ->multiple()
                     ->preload()
                     ->visible(fn (Get $get): bool => in_array($get('scope'), [BallotScope::RtTertentu, BallotScope::RtTertentu->value], true))

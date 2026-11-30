@@ -53,15 +53,22 @@
                         @php($confirm = $live && ! $isLive ? "Pemilihan \"{$live->name}\" sedang berlangsung. Tetap masuk ke \"{$election->name}\"? (Voting di \"{$live->name}\" tetap berjalan.)" : null)
                         <div @class([
                             'flex flex-col justify-between gap-4 rounded-xl bg-white p-5 shadow-sm dark:bg-gray-900',
-                            'ring-2 ring-success-500' => $isLive,
-                            'ring-1 ring-gray-950/5 dark:ring-white/10' => ! $isLive,
+                            'ring-2 ring-success-500' => $isLive || $election->is_active,
+                            'ring-1 ring-gray-950/5 dark:ring-white/10' => ! $isLive && ! $election->is_active,
                         ])>
                             <div class="space-y-2">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <p class="text-lg font-bold">{{ $election->name }}</p>
                                     <x-filament::badge :color="$election->status->getColor()">{{ $isLive ? '● ' : '' }}{{ $election->status->getLabel() }}</x-filament::badge>
+                                    @if ($election->is_active)
+                                        <x-filament::badge color="success" icon="heroicon-m-bolt">Aktif</x-filament::badge>
+                                    @endif
                                 </div>
                                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ $this->cardSummary($election) }}</p>
+                                @php($toggle = ($this->toggleActiveAction)(['election' => $election->public_id]))
+                                @if ($toggle->isVisible())
+                                    <div>{{ $toggle }}</div>
+                                @endif
                             </div>
                             @php($startCard = ($this->startElectionAction)(['election' => $election->public_id]))
                             @if ($startCard->isVisible())
@@ -75,6 +82,7 @@
                                 </span>
                                 <div class="flex items-center gap-3">
                                     @if (($this->deleteElectionAction)(['election' => $election->public_id])->isVisible()) {{ ($this->deleteElectionAction)(['election' => $election->public_id]) }} @endif
+                                    @if (($this->purgeElectionAction)(['election' => $election->public_id])->isVisible()) {{ ($this->purgeElectionAction)(['election' => $election->public_id]) }} @endif
                                     @if (($this->cancelElectionAction)(['election' => $election->public_id])->isVisible()) {{ ($this->cancelElectionAction)(['election' => $election->public_id]) }} @endif
                                 </div>
                             </div>

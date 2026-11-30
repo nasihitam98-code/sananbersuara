@@ -20,14 +20,19 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Resources\Voters\VoterResource;
 use App\Filament\Support\ElectionChecklist;
 use App\Filament\Support\QuickStart;
+use App\Filament\Support\Reauthenticate;
 use App\Filament\Support\Workspace;
 use App\Models\Election;
 use App\Models\User;
 use App\Models\Voter;
+use App\Services\Voting\ElectionActivator;
+use App\Services\Voting\ElectionPurger;
 use App\Services\Voting\ResultsCalculator;
+use App\Services\Voting\VotingException;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
@@ -254,6 +259,90 @@ class HomeGuide extends Widget implements HasActions, HasSchemas
                 ElectionResource::deleteWithCandidatePhotos($election);
 
                 Notification::make()->title("Pemilihan \"{$snapshot['name']}\" dihapus.")->success()->send();
+            });
+    }
+
+    /**
+     * Jadikan pemilihan ini yang aktif (dipakai hari-H), atau nonaktifkan. Hanya satu yang aktif.
+     */
+    public function toggleActiveAction(): Action
+    {
+        return Action::make('toggleActive')
+            ->label(fn (array $arguments): string => $this->electionFromArguments($arguments)?->is_active ? 'Nonaktifkan' : 'Jadikan aktif')
+            ->icon(fn (array $arguments): string => $this->electionFromArguments($arguments)?->is_active ? 'heroicon-m-pause-circle' : 'heroicon-m-bolt')
+            ->color(fn (array $arguments): string => $this->electionFromArguments($arguments)?->is_active ? 'gray' : 'success')
+            ->size('sm')
+            ->visible(fn (array $arguments): bool => ($election = $this->electionFromArguments($arguments)) !== null && $this->user()->can('activate', $election))
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments): string => ($this->electionFromArguments($arguments)?->is_active ? 'Nonaktifkan "' : 'Aktifkan "').($this->electionFromArguments($arguments)?->name ?? '').'"?')
+            ->modalDescription(fn (array $arguments): string => $this->electionFromArguments($arguments)?->is_active
+                ? 'Halaman publik, Meja Izin, dan bilik tidak memakai pemilihan mana pun sampai ada yang diaktifkan lagi.'
+                : 'Pemilihan ini yang dipakai halaman publik, Meja Izin, bilik, dan Admin RT. Pemilihan aktif lainnya otomatis dinonaktifkan.')
+            ->action(function (array $arguments): void {
+                $election = $this->electionFromArguments($arguments);
+                abort_unless($election !== null && $this->user()->can('activate', $election), 403);
+                $activator = app(ElectionActivator::class);
+
+                try {
+                    $election->is_active ? $activator->deactivate($election, $this->user()) : $activator->activate($election, $this->user());
+                } catch (VotingException $exception) {
+                    Notification::make()->title($exception->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title($election->fresh()->is_active ? "\"{$election->name}\" sekarang aktif." : "\"{$election->name}\" dinonaktifkan.")->success()->send();
+            });
+    }
+
+    /**
+     * Hapus pemilihan Resmi beserta RT/kelompok, pemilih, kolom, calon, suara, dan berita acaranya.
+     */
+    public function purgeElectionAction(): Action
+    {
+        return Action::make('purgeElection')
+            ->label('Hapus semua data')
+            ->icon('heroicon-m-trash')
+            ->color('danger')
+            ->link()
+            ->visible(fn (array $arguments): bool => ($election = $this->electionFromArguments($arguments)) !== null && $this->user()->can('purge', $election))
+            ->modalHeading(fn (array $arguments): string => 'Hapus "'.($this->electionFromArguments($arguments)?->name ?? '').'" beserta semua datanya?')
+            ->modalDescription('Ikut terhapus permanen: RT/kelompok, data pemilih, kolom data pemilih, calon dan fotonya, surat suara, suara, izin, perangkat, dan berita acara. Akun Admin RT-nya dinonaktifkan (bisa dipakai lagi). Unduh backup dulu di menu Backup & Restore bila datanya masih perlu.')
+            ->modalSubmitActionLabel('Ya, hapus semuanya')
+            ->schema([
+                TextInput::make('confirm_name')
+                    ->label('Ketik nama pemilihan persis untuk memastikan')
+                    ->required(),
+                Reauthenticate::field(),
+            ])
+            ->action(function (array $data, array $arguments, Action $action): void {
+                $election = $this->electionFromArguments($arguments);
+                abort_unless($election !== null && $this->user()->can('purge', $election), 403);
+
+                if (trim((string) $data['confirm_name']) !== $election->name) {
+                    Notification::make()->title("Nama tidak sama. Ketik persis: {$election->name}")->danger()->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                try {
+                    $counts = app(ElectionPurger::class)->purge($election, $this->user());
+                } catch (VotingException $exception) {
+                    Notification::make()->title($exception->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                if (Workspace::election() === null) {
+                    Workspace::chooseElection(null);
+                }
+
+                Notification::make()
+                    ->title("Pemilihan \"{$election->name}\" dihapus.")
+                    ->body("{$counts['units']} RT/kelompok, {$counts['voters']} pemilih ikut dihapus; {$counts['accounts']} akun Admin RT dinonaktifkan.")
+                    ->success()
+                    ->send();
             });
     }
 

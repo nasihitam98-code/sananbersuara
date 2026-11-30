@@ -62,6 +62,14 @@ class VoterManagementTest extends TestCase
         return $user;
     }
 
+    /**
+     * Pemilihan Resmi aktif pemilik RT bawaan (Data Pemilih hanya berisi RT milik pemilihan).
+     */
+    private function ownerElection(): Election
+    {
+        return Election::factory()->create(['mode' => ElectionMode::Resmi]);
+    }
+
     private function adminRt(Unit $unit): User
     {
         return $this->makeUser(User::ROLE_ADMIN_RT, $unit, [User::PERMISSION_MANAGE_VOTERS]);
@@ -70,6 +78,7 @@ class VoterManagementTest extends TestCase
     public function test_name_and_rt_are_enough_and_emergency_section_only_shows_while_live(): void
     {
         $this->actingAs($this->superAdmin);
+        $this->ownerElection();
 
         Livewire::test(CreateVoter::class)
             ->assertDontSee('Tambah darurat saat pemilihan berlangsung')
@@ -85,6 +94,7 @@ class VoterManagementTest extends TestCase
     public function test_voters_are_listed_per_rt_and_new_ones_go_to_the_open_rt(): void
     {
         $this->actingAs($this->superAdmin);
+        $this->ownerElection();
         Voter::factory()->for($this->rt03)->create(['name' => 'Warga Tiga']);
         Voter::factory()->for($this->rt04)->create(['name' => 'Warga Empat']);
 
@@ -117,6 +127,7 @@ class VoterManagementTest extends TestCase
     public function test_voters_get_a_running_number_per_rt_and_can_be_found_by_it(): void
     {
         $this->actingAs($this->superAdmin);
+        $this->ownerElection();
 
         Livewire::test(ListVoters::class)
             ->callAction('bulkAdd', ['unit_id' => $this->rt03->id, 'names' => "Satu\nDua\nTiga | RT 04\nEmpat"])
@@ -141,6 +152,7 @@ class VoterManagementTest extends TestCase
     public function test_checked_voters_are_deleted_at_once(): void
     {
         $this->actingAs($this->superAdmin);
+        $this->ownerElection();
         $voters = Voter::factory()->count(3)->for($this->rt03)->create();
 
         Livewire::test(ListVoters::class)
@@ -155,6 +167,7 @@ class VoterManagementTest extends TestCase
     public function test_many_voters_can_be_pasted_with_their_rt(): void
     {
         $this->actingAs($this->superAdmin);
+        $this->ownerElection();
 
         Livewire::test(ListVoters::class)
             ->callAction('bulkAdd', ['unit_id' => $this->rt03->id, 'names' => "Tes Satu\nTes Dua | RT 04\nTes Tiga | 3 | Jl. Mawar 1"])

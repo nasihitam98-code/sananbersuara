@@ -42,7 +42,7 @@ class VoteDetailPage extends Page
 
     public static function shouldRegisterNavigation(): bool
     {
-        return Workspace::shows();
+        return Workspace::showsInElection();
     }
 
     protected static ?string $navigationLabel = 'Detail Suara';

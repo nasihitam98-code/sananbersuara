@@ -100,7 +100,7 @@ class CandidateBulkImporter
             throw VotingException::invalidState('Belum ada nama. Tempel satu nama calon per baris.');
         }
 
-        $units = Unit::query()->get(['id', 'code', 'name']);
+        $units = Unit::query()->where('election_id', $ballot->election_id)->get(['id', 'code', 'name']);
         $problems = [];
         $groups = [];
 

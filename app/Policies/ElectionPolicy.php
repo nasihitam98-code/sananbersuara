@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ElectionMode;
 use App\Models\Election;
 use App\Models\User;
 
@@ -31,9 +32,28 @@ class ElectionPolicy
         return $user->isSuperAdmin() && $this->configurable($model);
     }
 
+    /**
+     * Hapus biasa (Mode Dadakan). Pemilihan Resmi dihapus lewat purge() agar RT/kelompok dan pemilihnya ikut terhapus.
+     */
     public function delete(User $user, Election $model): bool
     {
-        return $user->isSuperAdmin() && $this->configurable($model) && $this->deletable($model);
+        return $user->isSuperAdmin() && $model->mode !== ElectionMode::Resmi && $this->configurable($model) && $this->deletable($model);
+    }
+
+    /**
+     * Hapus pemilihan Resmi beserta semua datanya, kapan pun kecuali saat berlangsung.
+     */
+    public function purge(User $user, Election $model): bool
+    {
+        return $user->isSuperAdmin() && $model->mode === ElectionMode::Resmi && ! $model->status->isLive();
+    }
+
+    /**
+     * Jadikan pemilihan aktif / nonaktifkan.
+     */
+    public function activate(User $user, Election $model): bool
+    {
+        return $user->isSuperAdmin() && $model->mode === ElectionMode::Resmi;
     }
 
     public function deleteAny(User $user): bool

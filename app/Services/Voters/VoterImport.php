@@ -149,7 +149,7 @@ class VoterImport
      */
     private function check(array $rows, User $actor): array
     {
-        $units = Unit::query()->get()->keyBy(fn (Unit $unit): string => ltrim($unit->code, '0') ?: '0');
+        $units = Unit::query()->ofElection($this->election ?? Election::active())->get()->keyBy(fn (Unit $unit): string => ltrim($unit->code, '0') ?: '0');
         $seenNik = [];
         $seenIdentity = [];
         $result = [];
