@@ -16,6 +16,7 @@ use App\Services\Voters\EligibilitySnapshot;
 use App\Services\Voting\VotingException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -102,6 +103,18 @@ class DeviceManager
         $this->audit->log('device.booth_added', $device, $election, meta: ['booth' => $device->code()], actor: $actor);
 
         return $device;
+    }
+
+    /**
+     * Bilik RT ini yang laptopnya belum tersambung atau terputus. Dipakai untuk mencegah "Tambah bilik" saat laptop
+     * lama sebenarnya hanya perlu disambung ulang ke biliknya sendiri (laporan pemilik: bilik 1-3 terputus jadi 4-6).
+     *
+     * @return Collection<int, Device>
+     */
+    public function idleBooths(Election $election, int $unitId): Collection
+    {
+        return Device::query()->where('election_id', $election->id)->where('unit_id', $unitId)->where('kind', DeviceKind::Bilik)
+            ->orderBy('number')->get()->reject(fn (Device $booth): bool => $booth->isOnline())->values();
     }
 
     /**

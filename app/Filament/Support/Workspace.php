@@ -175,6 +175,14 @@ class Workspace
     }
 
     /**
+     * Sebutan kelompok (RT/Fakultas/Kelas) pemilihan yang sedang dikerjakan.
+     */
+    public static function groupLabel(): string
+    {
+        return static::managedElection()?->groupLabel() ?? 'RT';
+    }
+
+    /**
      * Batasi daftar pemilihan: pemilihan Resmi hanya yang dimasuki (Admin RT: pemilihan RT-nya), agar data
      * pemilihan lain tidak ikut tampil.
      *

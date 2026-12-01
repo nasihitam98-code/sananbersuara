@@ -127,6 +127,14 @@ class Election extends Model
         return $this->isPublic() && ($this->isDadakan() || $this->is_active);
     }
 
+    /**
+     * Sebutan kelompok pemilih di pemilihan ini (RT, Fakultas, Kelas, ...). Bawaan: RT.
+     */
+    public function groupLabel(): string
+    {
+        return trim((string) data_get($this->settings, 'group_label')) ?: 'RT';
+    }
+
     public function isDadakan(): bool
     {
         return $this->mode === ElectionMode::Dadakan;

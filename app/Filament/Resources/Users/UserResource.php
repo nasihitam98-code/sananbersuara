@@ -102,7 +102,7 @@ class UserResource extends Resource
                             ->live()
                             ->required(),
                         Select::make('unit_id')
-                            ->label('RT')
+                            ->label(fn (): string => Workspace::groupLabel())
                             ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             ->visible(fn (Get $get): bool => $get('role') === User::ROLE_ADMIN_RT)
                             ->required(fn (Get $get): bool => $get('role') === User::ROLE_ADMIN_RT),
@@ -136,7 +136,7 @@ class UserResource extends Resource
                 TextColumn::make('roles.name')->label('Peran')->badge()
                     ->formatStateUsing(fn (string $state): string => static::roleShortLabels()[$state] ?? $state)
                     ->tooltip(fn (User $record): ?string => static::roleOptions()[$record->roles->first()?->name] ?? null),
-                TextColumn::make('unit.name')->label('RT')->placeholder('-'),
+                TextColumn::make('unit.name')->label(fn (): string => Workspace::groupLabel())->placeholder('-'),
                 TextColumn::make('is_active')->label('Status')->badge()
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Aktif' : 'Nonaktif')
                     ->color(fn (bool $state): string => $state ? 'success' : 'gray'),

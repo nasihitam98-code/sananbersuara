@@ -89,7 +89,7 @@ class VoterResource extends Resource
                     ->schema([
                         TextInput::make('name')->label('Nama lengkap')->required()->minLength(3)->maxLength(120),
                         Select::make('unit_id')
-                            ->label('RT')
+                            ->label(fn (): string => Workspace::groupLabel())
                             ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             // Dari tombol "Tambah pemilih RT 03" di tab RT: sudah terisi.
                             ->default(fn (): ?int => filled(request()->query('rt')) ? Unit::query()->ofElection(Workspace::managedElection())->where('code', (string) request()->query('rt'))->value('id') : null)
@@ -150,7 +150,7 @@ class VoterResource extends Resource
                     ->fontFamily('mono')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('name')->label('Nama')->searchable(query: fn (Builder $query, string $search): Builder => $query->where('name_search', 'like', '%'.addcslashes(mb_strtolower($search), '%_\\').'%'))->weight('bold'),
-                TextColumn::make('unit.name')->label('RT')->sortable(),
+                TextColumn::make('unit.name')->label(fn (): string => Workspace::groupLabel())->sortable(),
                 ...static::fieldColumns(),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
                 // Hanya yang ditambah saat pemilihan berlangsung diberi label; lainnya kosong (bukan ❌ merah yang terlihat seperti galat).

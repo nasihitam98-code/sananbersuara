@@ -407,6 +407,18 @@ class DeskPageTest extends TestCase
         $this->assertTrue(AuditLog::query()->where('action', 'device.booth_removed')->exists());
     }
 
+    public function test_adding_a_booth_warns_when_existing_booths_are_only_disconnected(): void
+    {
+        $this->actingAs($this->deskOfficer);
+        Device::query()->where('kind', DeviceKind::Bilik)->update(['last_seen_at' => now()->subHour()]);
+
+        Livewire::withCookies([DeviceManager::COOKIE => $this->deskCookie])
+            ->test(DeskPage::class)
+            ->assertActionVisible('addBooth');
+
+        $this->assertSame(['Bilik 1'], app(DeviceManager::class)->idleBooths($this->election, $this->deskOfficer->unit_id)->map->name()->all());
+    }
+
     public function test_booth_added_mid_voting_takes_the_next_voter_without_disturbing_others(): void
     {
         $this->actingAs($this->deskOfficer);

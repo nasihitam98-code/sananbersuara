@@ -232,6 +232,18 @@ class ElectionSeparationTest extends TestCase
         $this->assertSame(1, Voter::query()->where('unit_id', $kampusRt03->id)->count());
     }
 
+    public function test_each_election_names_its_groups_itself(): void
+    {
+        $this->kampus->forceFill(['settings' => ['group_label' => 'Fakultas']])->save();
+
+        $this->get(route('workspace.election', $this->kampus->public_id));
+        $this->get('/admin')->assertSee('Daftar Fakultas');
+        Livewire::test(ManageUnits::class)->assertSee('Tambah Fakultas');
+
+        $this->get(route('workspace.election', $this->rt->public_id));
+        Livewire::test(ManageUnits::class)->assertSee('Tambah RT')->assertDontSee('Tambah Fakultas');
+    }
+
     public function test_running_election_cannot_be_purged(): void
     {
         $this->kampus->forceFill(['status' => ElectionStatus::Berlangsung])->save();

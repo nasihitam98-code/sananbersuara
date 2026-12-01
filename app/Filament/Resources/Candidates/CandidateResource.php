@@ -438,7 +438,7 @@ class CandidateResource extends Resource
                     ->visible(fn (): bool => ($election = Workspace::election()) === null || $election->ballots()->count() > 1),
                 // Calon Ketua RT: RT-nya. Calon lain (mis. Ketua RW): asal RT bila diisi, agar hasil Ubah langsung terlihat.
                 TextColumn::make('rt_label')
-                    ->label('RT')
+                    ->label(fn (): string => Workspace::groupLabel())
                     ->state(fn (Candidate $record): ?string => $record->unit?->name ?? ($record->originUnit ? 'Asal '.$record->originUnit->name : null))
                     ->placeholder('-'),
                 SelectColumn::make('origin_unit_id')

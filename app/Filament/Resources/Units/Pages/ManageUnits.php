@@ -102,7 +102,7 @@ class ManageUnits extends ManageRecords
                 }),
 
             Action::make('addUpTo')
-                ->label('Tambah banyak RT')
+                ->label(fn (): string => 'Tambah banyak '.Workspace::groupLabel())
                 ->icon(Heroicon::OutlinedPlusCircle)
                 ->color('gray')
                 ->visible(fn (): bool => UnitResource::canCreate() && Workspace::managedElection() !== null)
@@ -139,7 +139,7 @@ class ManageUnits extends ManageRecords
                 }),
 
             CreateAction::make()
-                ->label('Tambah RT')
+                ->label(fn (): string => 'Tambah '.Workspace::groupLabel())
                 ->createAnother(false)
                 ->visible(fn (): bool => Workspace::managedElection() !== null)
                 ->using(fn (array $data): Model => $this->election()->units()->create($data))

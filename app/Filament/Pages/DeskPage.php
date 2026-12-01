@@ -648,6 +648,12 @@ class DeskPage extends Page
             ->label('+ Tambah bilik')
             ->color('gray')
             ->size('sm')
+            // Laptop yang terputus cukup disambung ulang ke biliknya sendiri; tambah bilik hanya untuk laptop tambahan.
+            ->requiresConfirmation()
+            ->modalHidden(fn (): bool => $this->idleBoothNames() === '')
+            ->modalHeading('Masih ada bilik yang belum tersambung')
+            ->modalDescription(fn (): string => $this->idleBoothNames().' belum tersambung atau terputus. Untuk laptop yang sama, JANGAN tambah bilik: klik Buat Token di kartu bilik itu lalu ketik di laptopnya. Tambah bilik hanya bila ada laptop tambahan.')
+            ->modalSubmitActionLabel('Tetap tambah bilik')
             ->action(function (): void {
                 $desk = $this->requireDesk();
                 app(PermitManager::class)->assertDesk($desk, $this->user(), $desk->unit_id);
@@ -662,6 +668,13 @@ class DeskPage extends Page
 
                 Notification::make()->title("{$booth->name()} ditambahkan. Klik Buat Token untuk memasang laptopnya.")->success()->send();
             });
+    }
+
+    private function idleBoothNames(): string
+    {
+        $desk = $this->desk();
+
+        return $desk === null ? '' : app(DeviceManager::class)->idleBooths($desk->election, $desk->unit_id)->map->name()->join(', ');
     }
 
     /**

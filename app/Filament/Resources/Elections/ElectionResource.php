@@ -125,6 +125,15 @@ class ElectionResource extends Resource
                         ->visible(fn (?Election $record): bool => $record === null)
                         ->columnSpanFull(),
                 ]),
+            Section::make('Kelompok pemilih')
+                ->visible(fn (Get $get): bool => in_array($get('mode') ?? Workspace::current(), [ElectionMode::Resmi, ElectionMode::Resmi->value], true))
+                ->schema([
+                    TextInput::make('settings.group_label')
+                        ->label('Sebutan kelompok')
+                        ->helperText('Dipakai di menu dan form: Daftar RT, Tambah RT, kolom RT. Contoh: Fakultas, Kelas, Dusun.')
+                        ->placeholder('RT')
+                        ->maxLength(30),
+                ]),
             Section::make('Pengaturan lanjutan Mode Resmi (boleh dibiarkan)')
                 ->description('Kosongkan untuk memakai nilai bawaan. Bisa diubah selama status Draf atau Siap.')
                 ->collapsible()

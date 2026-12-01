@@ -41,6 +41,21 @@ class UnitResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Daftar RT';
 
+    public static function getModelLabel(): string
+    {
+        return Workspace::groupLabel();
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return 'Daftar '.Workspace::groupLabel();
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Daftar '.Workspace::groupLabel();
+    }
+
     protected static ?string $slug = 'rt';
 
     public static function shouldRegisterNavigation(): bool
@@ -70,7 +85,7 @@ class UnitResource extends Resource
             ->columns(3)
             ->components([
                 TextInput::make('code')
-                    ->label('Nomor RT')
+                    ->label(fn (): string => 'Nomor '.Workspace::groupLabel())
                     ->helperText('Dua angka, mis. 10.')
                     ->required()
                     ->regex('/^\d{1,3}$/')
