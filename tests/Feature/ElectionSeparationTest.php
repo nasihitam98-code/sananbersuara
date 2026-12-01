@@ -10,6 +10,7 @@ use App\Filament\Pages\MonitoringPage;
 use App\Filament\Resources\Units\Pages\ManageUnits;
 use App\Filament\Resources\Voters\Pages\ListVoters;
 use App\Filament\Resources\Voters\VoterResource;
+use App\Filament\Support\ElectionChecklist;
 use App\Filament\Support\Workspace;
 use App\Filament\Widgets\HomeGuide;
 use App\Models\AuditLog;
@@ -230,6 +231,21 @@ class ElectionSeparationTest extends TestCase
         // Menyalin lagi tidak membuat pemilih dobel.
         $copy();
         $this->assertSame(1, Voter::query()->where('unit_id', $kampusRt03->id)->count());
+    }
+
+    public function test_checklist_and_summary_count_only_the_election_own_voters(): void
+    {
+        $empty = Election::factory()->create(['mode' => ElectionMode::Resmi, 'name' => 'Pemilihan Kosong']);
+
+        $voterStep = collect(ElectionChecklist::steps($empty))->firstWhere('title', 'Data pemilih');
+        $this->assertFalse($voterStep['done']);
+        $this->assertStringStartsWith('Belum ada', $voterStep['detail']);
+
+        $kampusStep = collect(ElectionChecklist::steps($this->kampus))->firstWhere('title', 'Data pemilih');
+        $this->assertStringStartsWith('1 pemilih aktif', $kampusStep['detail']);
+
+        $summary = collect((new HomeGuide)->preparationSummary($empty))->firstWhere('label', 'Pemilih terdaftar');
+        $this->assertSame(0, $summary['value']);
     }
 
     public function test_each_election_names_its_groups_itself(): void

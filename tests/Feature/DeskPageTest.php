@@ -491,7 +491,7 @@ class DeskPageTest extends TestCase
     public function test_checklist_names_rts_without_voters_or_desk_account(): void
     {
         $this->actingAs($this->superAdmin);
-        $draft = Election::factory()->create(['mode' => ElectionMode::Resmi]);
+        $draft = Unit::query()->where('code', '03')->firstOrFail()->election;
 
         $steps = collect(ElectionChecklist::steps($draft))->keyBy('title');
 

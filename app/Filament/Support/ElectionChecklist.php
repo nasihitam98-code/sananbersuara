@@ -83,11 +83,12 @@ class ElectionChecklist
             ];
         } else {
             // Per RT, agar RT yang terlewat (tanpa pemilih atau tanpa akun Meja Izin) terlihat sebelum hari H.
-            $units = Unit::query()->orderBy('sort')->get(['id', 'name']);
-            $votersPerUnit = Voter::query()->where('is_active', true)->selectRaw('unit_id, count(*) as total')->groupBy('unit_id')->pluck('total', 'unit_id');
+            $units = Unit::query()->ofElection($election)->orderBy('sort')->get(['id', 'name']);
+            $votersPerUnit = Voter::query()->whereIn('unit_id', $units->pluck('id'))->where('is_active', true)->selectRaw('unit_id, count(*) as total')->groupBy('unit_id')->pluck('total', 'unit_id');
             $voters = (int) $votersPerUnit->sum();
-            $deskUnitIds = User::role(User::ROLE_ADMIN_RT)->permission(User::PERMISSION_DESK)->where('is_active', true)->pluck('unit_id')->filter()->unique();
-            $deskOfficers = User::role(User::ROLE_ADMIN_RT)->permission(User::PERMISSION_DESK)->where('is_active', true)->count();
+            $deskUsers = User::role(User::ROLE_ADMIN_RT)->permission(User::PERMISSION_DESK)->where('is_active', true)->whereIn('unit_id', $units->pluck('id'));
+            $deskUnitIds = (clone $deskUsers)->pluck('unit_id')->unique();
+            $deskOfficers = $deskUsers->count();
             $unitsWithoutVoters = $units->reject(fn (Unit $unit): bool => $votersPerUnit->has($unit->id))->pluck('name');
             $unitsWithoutDesk = $units->reject(fn (Unit $unit): bool => $deskUnitIds->contains($unit->id))->pluck('name');
 

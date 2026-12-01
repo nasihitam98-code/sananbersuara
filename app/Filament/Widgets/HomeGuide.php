@@ -426,7 +426,7 @@ class HomeGuide extends Widget implements HasActions, HasSchemas
             $user = $this->user();
             $summary[] = [
                 'label' => $user->isSuperAdmin() ? 'Pemilih terdaftar' : 'Pemilih terdaftar RT Anda',
-                'value' => Voter::query()->when(! $user->isSuperAdmin(), fn (Builder $query) => $query->where('unit_id', $user->unit_id))->count(),
+                'value' => Voter::query()->whereHas('unit', fn (Builder $query) => $query->where('election_id', $election->id))->when(! $user->isSuperAdmin(), fn (Builder $query) => $query->where('unit_id', $user->unit_id))->count(),
             ];
         }
 
