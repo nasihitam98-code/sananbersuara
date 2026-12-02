@@ -49,7 +49,7 @@
                 <div class="contender tone--{{ $row['tone'] }} {{ $row['elected'] ? 'is-elected' : '' }}">
                     @include('public.partials.portrait', ['candidate' => $row['candidate'], 'class' => 'portrait--'.$row['tone']])
                     <p class="contender__number">Nomor {{ $row['candidate']->displayNumber() }}@if ($row['candidate']->originLabel()) · {{ $row['candidate']->originLabel() }}@endif</p>
-                    <p class="contender__name">{{ $row['candidate']->ticketName() }}</p>
+                    <p class="contender__name">@include('public.partials.ticket-name', ['candidate' => $row['candidate']])</p>
                     @if ($card['profiles'] ?? false)
                         @include('public.partials.profile-button', ['candidate' => $row['candidate']])
                     @endif

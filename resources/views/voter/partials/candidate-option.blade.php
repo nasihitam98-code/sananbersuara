@@ -16,7 +16,7 @@
         @include('voter.partials.photo', ['candidate' => $candidate, 'responsive' => true])
         <span class="candidate__text">
             <span class="candidate__number">Nomor {{ $candidate->displayNumber() }}</span>
-            <span class="candidate__name">{{ $candidate->ticketName() }}</span>
+            <span class="candidate__name">@include('public.partials.ticket-name', ['candidate' => $candidate])</span>
             @if ($candidate->originLabel())
                 <span class="candidate__origin">Asal {{ $candidate->originLabel() }}</span>
             @endif

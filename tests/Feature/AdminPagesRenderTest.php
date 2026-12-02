@@ -131,7 +131,8 @@ class AdminPagesRenderTest extends TestCase
         $this->assertSame('Citra Lestari', $single->ticketName());
 
         $html = view('voter.partials.candidate-option', ['candidate' => $pair])->render();
-        $this->assertStringContainsString('Andi Pratama &amp; Budi Santoso', $html);
+        $this->assertStringContainsString('Budi Santoso', $html);
+        $this->assertStringContainsString('ticket__role', $html);
         $this->assertStringContainsString('photo--mate', $html);
         $this->assertStringContainsString('portrait--mate', view('public.partials.portrait', ['candidate' => $pair])->render());
     }

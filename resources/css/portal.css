@@ -2253,3 +2253,8 @@ h4 {
 /* Calon berpasangan (ketua & wakil): dua potret berdampingan dalam lebar yang sama. */
 .portrait-pair { display: inline-flex; gap: 6px; }
 .portrait-pair > .portrait { width: 110px; }
+
+/* Calon berpasangan: Ketua dan Wakil masing-masing satu baris, huruf sedikit lebih kecil agar nama panjang tetap rapi. */
+.ticket { display: flex; flex-direction: column; gap: 4px; font-size: 0.82em; line-height: 1.25; }
+.ticket__row { display: block; }
+.ticket__role { display: block; margin-bottom: 1px; font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
