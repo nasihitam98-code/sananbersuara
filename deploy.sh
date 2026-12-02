@@ -23,8 +23,12 @@ echo "==> Paket PHP"
 composer install --no-dev --optimize-autoloader --no-interaction
 
 echo "==> Aset CSS/JS"
-npm ci --no-audit --no-fund
-npm run build
+if command -v npm >/dev/null 2>&1; then
+    npm ci --no-audit --no-fund
+    npm run build
+else
+    echo "   (npm tidak ditemukan, dilewati; aset lama tetap dipakai)"
+fi
 
 echo "==> Database"
 php artisan migrate --force
