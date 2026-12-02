@@ -239,10 +239,10 @@ class CandidateResource extends Resource
                             ->disabledOn('edit')
                             ->live(),
                         Select::make('origin_unit_id')
-                            ->label('Asal RT (opsional)')
+                            ->label(fn (): string => 'Asal '.Workspace::groupLabel().' (opsional)')
                             ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                             ->placeholder('Tidak diisi')
-                            ->helperText('Mis. calon RW perwakilan RT 03. Tampil di surat suara dan hasil.')
+                            ->helperText(fn (): string => 'Mis. calon perwakilan '.Workspace::groupLabel().' 03. Tampil di surat suara dan hasil.')
                             ->visible(fn (Get $get, ?Candidate $record): bool => filled($record?->ballot_id ?? $get('ballot_id')) && ! static::ballotIsPerUnit($record?->ballot_id ?? $get('ballot_id'))),
                         TextInput::make('number')
                             ->label('Nomor urut')

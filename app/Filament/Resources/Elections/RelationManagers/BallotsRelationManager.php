@@ -36,12 +36,14 @@ class BallotsRelationManager extends RelationManager
     {
         /** @var Election $election */
         $election = $this->getOwnerRecord();
+        $group = $election->groupLabel();
+        $isRt = $group === 'RT';
 
         return $schema
             ->components([
                 TextInput::make('title')
                     ->label('Judul surat suara')
-                    ->placeholder($election->isDadakan() ? 'Contoh: Calon Ketua RW' : 'Contoh: Ketua RT / Ketua RW')
+                    ->placeholder($election->isDadakan() ? 'Contoh: Calon Ketua RW' : ($isRt ? 'Contoh: Ketua RT / Ketua RW' : 'Contoh: Ketua BEM / Anggota DPM'))
                     ->required()
                     ->maxLength(150),
                 Select::make('scope')
@@ -49,26 +51,26 @@ class BallotsRelationManager extends RelationManager
                     // Cukup dua pilihan (permintaan pemilik). "RT tertentu saja" tetap didukung untuk data lama/putaran ulang,
                     // jadi hanya muncul bila surat suara yang diubah memang memakainya.
                     ->options(fn (?Ballot $record): array => array_filter([
-                        BallotScope::PerRt->value => 'Per RT: tiap RT punya calon sendiri (untuk Ketua RT)',
-                        BallotScope::SemuaRt->value => 'Semua RT: calon sama untuk semua warga (untuk Ketua RW)',
+                        BallotScope::PerRt->value => $isRt ? 'Per RT: tiap RT punya calon sendiri (untuk Ketua RT)' : "Per {$group}: tiap {$group} punya calon sendiri",
+                        BallotScope::SemuaRt->value => $isRt ? 'Semua RT: calon sama untuk semua warga (untuk Ketua RW)' : "Semua {$group}: calon sama untuk semua pemilih",
                         BallotScope::RtTertentu->value => $record?->scope === BallotScope::RtTertentu ? BallotScope::RtTertentu->getLabel() : null,
                     ]))
                     ->visible(! $election->isDadakan())
                     ->required(! $election->isDadakan())
                     ->live(),
                 Select::make('units')
-                    ->label('RT yang berhak')
+                    ->label("{$group} yang berhak")
                     ->relationship('units', 'name', fn ($query) => $query->where('units.election_id', $election->id))
                     ->multiple()
                     ->preload()
                     ->visible(fn (Get $get): bool => in_array($get('scope'), [BallotScope::RtTertentu, BallotScope::RtTertentu->value], true))
                     ->required(fn (Get $get): bool => in_array($get('scope'), [BallotScope::RtTertentu, BallotScope::RtTertentu->value], true)),
                 TextInput::make('max_candidates')
-                    ->label(fn (Get $get): string => in_array($get('scope'), [BallotScope::PerRt, BallotScope::PerRt->value], true) ? 'Batas jumlah calon per RT (opsional)' : 'Batas jumlah calon (opsional)')
+                    ->label(fn (Get $get): string => in_array($get('scope'), [BallotScope::PerRt, BallotScope::PerRt->value], true) ? "Batas jumlah calon per {$group} (opsional)" : 'Batas jumlah calon (opsional)')
                     ->numeric()->minValue(1)->maxValue(100),
                 TextInput::make('sort')
                     ->label('Urutan di bilik')
-                    ->helperText('Terisi otomatis, biasanya tidak perlu diubah. 1 = muncul pertama di layar bilik, 2 = sesudahnya (mis. Ketua RT = 1, Ketua RW = 2).')
+                    ->helperText('Terisi otomatis, biasanya tidak perlu diubah. 1 = muncul pertama di layar bilik, 2 = sesudahnya '.($isRt ? '(mis. Ketua RT = 1, Ketua RW = 2).' : '(mis. BEM = 1, DPM = 2).'))
                     ->numeric()
                     ->default(fn (): int => (int) $election->ballots()->max('sort') + 1)
                     ->visible(! $election->isDadakan()),
@@ -82,7 +84,8 @@ class BallotsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('sort')->label('#'),
                 TextColumn::make('title')->label('Judul')->weight('bold'),
-                TextColumn::make('scope')->label('Cakupan')->badge(),
+                TextColumn::make('scope')->label('Cakupan')->badge()
+                    ->formatStateUsing(fn (BallotScope $state): string => str_replace('RT', $this->getOwnerRecord()->groupLabel(), $state->getLabel())),
                 TextColumn::make('candidates_count')->label('Calon')->counts('candidates'),
                 TextColumn::make('max_candidates')->label('Batas')->placeholder('-'),
             ])
