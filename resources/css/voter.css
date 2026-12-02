@@ -1302,8 +1302,16 @@ body[data-phase="finished"] .screen__grid {
 .ticket__row { display: block; }
 .ticket__role { display: block; margin-bottom: 1px; font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
 
-/* Bilik: pasangan calon muat di dalam kartu (dua foto berbagi lebar satu foto + sedikit), centang tetap di atas. */
-.candidates--grid .pair { display: flex; justify-content: center; width: min(210px, 96%); margin-inline: auto; }
-.candidates--grid .pair .photo { width: 58%; }
-.candidates--grid .pair .photo--mate { margin-left: -12%; }
+/*
+ * Bilik: foto calon persegi panjang tegak bersudut tumpul (seperti kartu calon di portal), bukan bulat.
+ * Pasangan calon: dua foto berdampingan tanpa menumpuk, tetap di dalam kartu. Centang selalu di atas.
+ */
+.candidates--grid .photo { width: min(132px, 70%); aspect-ratio: 4 / 5; border-radius: 16px; }
+.candidates--grid .photo img,
+.candidates--grid .photo__initials { border-radius: 13px; }
+.candidates--grid .pair { display: flex; justify-content: center; gap: 6px; width: min(236px, 94%); margin-inline: auto; }
+.candidates--grid .pair .photo { width: 50%; }
+.candidates--grid .pair .photo--mate { margin-left: 0; }
+.candidates--grid .pair .photo--mate img,
+.candidates--grid .pair .photo--mate .photo__initials { box-shadow: none; }
 .candidates--grid .candidate__check { z-index: 2; }
