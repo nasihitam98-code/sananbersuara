@@ -411,7 +411,9 @@ class CandidateResource extends Resource
                 ImageColumn::make('photo')
                     ->label('Foto')
                     ->circular()
-                    ->state(fn (Candidate $record): ?string => $record->photoUrl('thumb'))
+                    // Calon berpasangan: foto ketua dan wakil bertumpuk.
+                    ->stacked()
+                    ->state(fn (Candidate $record): array => array_values(array_filter([$record->photoUrl('thumb'), $record->runningMatePhotoUrl('thumb')])))
                     ->defaultImageUrl(fn (Candidate $record): string => 'data:image/svg+xml;utf8,'.rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#e2e8f0"/><text x="40" y="50" font-size="28" text-anchor="middle" fill="#4338ca" font-family="sans-serif" font-weight="700">'.e($record->initials()).'</text></svg>')),
                 // Edit cepat langsung di tabel; dikunci (dan ditolak di server) setelah pemilihan dimulai.
                 TextInputColumn::make('number')
