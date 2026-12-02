@@ -30,11 +30,15 @@
         <p class="lead reveal">Perolehan suara resmi tiap calon, dan calon yang <strong>ditetapkan panitia</strong> berdasarkan penghitungan suara dan berita acara yang telah disahkan.</p>
 
         {{-- Sama seperti beranda: jabatan semua RT (Ketua RW) kartu besar di atas, lalu pilih RT dan kartunya. --}}
-        @foreach ($cards->where('unit', null) as $card)
-            <div class="grid feature feature--1 reveal">
-                @include('public.partials.result-card', ['card' => $card, 'wide' => true])
+        @php($areaCards = $cards->where('unit', null)->values())
+        @if ($areaCards->isNotEmpty())
+            {{-- Dua jabatan untuk semua kelompok (mis. BEM dan DPM) tampil berdampingan. --}}
+            <div class="grid feature feature--{{ min(2, $areaCards->count()) }} reveal">
+                @foreach ($areaCards as $card)
+                    @include('public.partials.result-card', ['card' => $card, 'wide' => true])
+                @endforeach
             </div>
-        @endforeach
+        @endif
 
         {{-- Pilihan RT sebagai pil (seperti pilihan jenis pemilihan di referensi). --}}
         @if ($units->count() > 1)
