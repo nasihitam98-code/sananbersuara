@@ -23,6 +23,9 @@ use Illuminate\Support\Str;
  */
 class ImportVoters extends Page
 {
+    /** Contoh baris siap yang ditampilkan; sisanya hanya dihitung. */
+    private const SAMPLE_ROWS = 20;
+
     protected string $view = 'filament.pages.import-voters';
 
     protected static ?string $title = 'Import Data Pemilih';
@@ -43,6 +46,13 @@ class ImportVoters extends Page
      * @var array<int, array{line: int, name: string, unit: string, address: string, errors: array<int, string>, warnings: array<int, string>}>
      */
     public array $rows = [];
+
+    /**
+     * Jumlah per status untuk seluruh file; $rows hanya memuat baris bermasalah + contoh agar halaman tetap ringan.
+     *
+     * @var array{total: int, valid: int, warnings: int, errors: int}
+     */
+    public array $counts = ['total' => 0, 'valid' => 0, 'warnings' => 0, 'errors' => 0];
 
     public ?string $previewKey = null;
 
@@ -93,8 +103,20 @@ class ImportVoters extends Page
             $this->previewKey = 'voter-import:'.auth()->id().':'.Str::uuid();
             Cache::put($this->previewKey, $fullRows, now()->addMinutes(30));
 
-            $this->rows = collect($fullRows)
-                ->map(fn (array $row): array => collect($row)->only(['line', 'name', 'unit', 'address', 'errors', 'warnings'])->all())
+            $all = collect($fullRows);
+            $isClean = fn (array $row): bool => $row['errors'] === [] && $row['warnings'] === [];
+            $this->counts = [
+                'total' => $all->count(),
+                'valid' => $all->filter($isClean)->count(),
+                'warnings' => $all->filter(fn (array $row): bool => $row['errors'] === [] && $row['warnings'] !== [])->count(),
+                'errors' => $all->filter(fn (array $row): bool => $row['errors'] !== [])->count(),
+            ];
+            $this->rows = $all->reject($isClean)->concat($all->filter($isClean)->take(self::SAMPLE_ROWS))
+                ->map(fn (array $row): array => [
+                    ...collect($row)->only(['line', 'name', 'unit', 'address', 'errors', 'warnings'])->all(),
+                    'extra' => collect($row['data']['extra_data'] ?? [])->map(fn (mixed $value, string $key): string => "{$key}: {$value}")->implode(', '),
+                ])
+                ->values()
                 ->all();
         } catch (VotingException $exception) {
             $this->rows = [];
@@ -153,13 +175,6 @@ class ImportVoters extends Page
      */
     public function summary(): array
     {
-        $rows = collect($this->rows);
-
-        return [
-            'total' => $rows->count(),
-            'valid' => $rows->filter(fn (array $row): bool => $row['errors'] === [] && $row['warnings'] === [])->count(),
-            'warnings' => $rows->filter(fn (array $row): bool => $row['errors'] === [] && $row['warnings'] !== [])->count(),
-            'errors' => $rows->filter(fn (array $row): bool => $row['errors'] !== [])->count(),
-        ];
+        return $this->counts;
     }
 }

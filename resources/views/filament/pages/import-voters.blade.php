@@ -43,11 +43,11 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section heading="Pratinjau per baris">
+        <x-filament::section heading="Pratinjau per baris" :description="count($rows) < $summary['total'] ? 'Ditampilkan: baris bermasalah dan '.count($rows).' contoh baris siap dari '.$summary['total'].' baris; semua baris tetap diperiksa.' : null">
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="text-left text-gray-500">
-                        <tr><th class="py-1 pe-3">Baris</th><th class="pe-3">Nama</th><th class="pe-3">RT</th><th class="pe-3">Alamat</th><th class="pe-3">Data lain</th><th>Keterangan</th></tr>
+                        <tr><th class="py-1 pe-3">Baris</th><th class="pe-3">Nama</th><th class="pe-3">{{ \App\Filament\Support\Workspace::groupLabel() }}</th><th class="pe-3">Alamat</th><th class="pe-3">Data lain</th><th>Keterangan</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($rows as $row)

@@ -12,6 +12,7 @@ use App\Services\Voting\VotingException;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OpenSpout\Reader\CSV\Options as CsvOptions;
 use OpenSpout\Reader\CSV\Reader as CsvReader;
@@ -279,21 +280,25 @@ class VoterImport
 
         $imported = 0;
         $skipped = 0;
+        // Ratusan baris sekaligus: jangan terpotong batas waktu PHP, dan simpan dalam satu transaksi (cepat, utuh).
+        set_time_limit(0);
 
-        foreach ($rows as $row) {
-            if ($row['errors'] !== [] || ($row['warnings'] !== [] && ! $includeWarnings)) {
-                $skipped++;
+        DB::transaction(function () use ($rows, $actor, $includeWarnings, &$imported, &$skipped): void {
+            foreach ($rows as $row) {
+                if ($row['errors'] !== [] || ($row['warnings'] !== [] && ! $includeWarnings)) {
+                    $skipped++;
 
-                continue;
+                    continue;
+                }
+
+                try {
+                    $this->registry->create($row['data'], (int) $row['unit_id'], $actor, $row['nik'], confirmedDifferentPerson: $includeWarnings);
+                    $imported++;
+                } catch (VotingException|DuplicateNameWarning) {
+                    $skipped++;
+                }
             }
-
-            try {
-                $this->registry->create($row['data'], (int) $row['unit_id'], $actor, $row['nik'], confirmedDifferentPerson: $includeWarnings);
-                $imported++;
-            } catch (VotingException|DuplicateNameWarning) {
-                $skipped++;
-            }
-        }
+        });
 
         $this->audit->log('voter.imported', meta: ['imported' => $imported, 'skipped' => $skipped], actor: $actor);
 
