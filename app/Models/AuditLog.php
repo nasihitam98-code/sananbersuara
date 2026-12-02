@@ -52,6 +52,7 @@ class AuditLog extends Model
         'candidate.deleted' => 'Calon dihapus',
         'candidate.photo_removed' => 'Foto calon dihapus',
         'candidate.photo_replaced' => 'Foto calon diganti',
+        'candidate.running_mate_photo_replaced' => 'Foto wakil calon diganti',
         'candidate.updated' => 'Calon diubah',
         'correction.approved' => 'Koreksi disetujui',
         'correction.rejected' => 'Koreksi ditolak',

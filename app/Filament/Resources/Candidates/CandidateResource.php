@@ -276,6 +276,12 @@ class CandidateResource extends Resource
                             })
                             ->maxLength(120)
                             ->columnSpanFull(),
+                        TextInput::make('running_mate_name')
+                            ->label('Nama wakil (opsional)')
+                            ->helperText('Isi bila calon berpasangan, mis. Ketua & Wakil Ketua BEM: satu nomor coblos, dua nama dan dua foto.')
+                            ->maxLength(120)
+                            ->live(onBlur: true)
+                            ->columnSpanFull(),
                         Select::make('status')
                             ->label('Status')
                             ->options(CandidateStatus::class)
@@ -306,6 +312,13 @@ class CandidateResource extends Resource
                             ->helperText('Kosongkan jika tidak ingin mengganti foto.'),
                         MediaPicker::field('gallery_photo_pick')
                             ->helperText('Klik salah satu foto. Dipakai bila tidak mengunggah foto baru di atas.'),
+                    ]),
+                Section::make('Foto wakil')
+                    ->description('Untuk calon berpasangan. Dipotong persegi seperti foto ketua.')
+                    ->visible(fn (Get $get): bool => filled($get('running_mate_name')))
+                    ->schema([
+                        static::photoUploadField('running_mate_photo_upload', 'Unggah foto wakil')
+                            ->helperText('Kosongkan jika tidak ingin mengganti foto wakil.'),
                     ]),
             ]);
     }
@@ -572,7 +585,7 @@ class CandidateResource extends Resource
             ->modalHeading(fn (Candidate $record): string => "Hapus calon nomor {$record->displayNumber()} {$record->name}?")
             ->modalDescription('Calon dan fotonya dihapus dari surat suara. Tindakan ini tidak bisa dibatalkan.')
             ->modalSubmitActionLabel('Ya, hapus')
-            ->before(fn (Candidate $record) => $record->photo_key !== null ? app(CandidatePhotoProcessor::class)->remove($record) : null)
+            ->before(fn (Candidate $record) => app(CandidatePhotoProcessor::class)->removeAll($record))
             ->after(fn (Candidate $record) => app(AuditLogger::class)->log('candidate.deleted', null, $record->ballot->election, meta: $record->only(['number', 'name'])))
             ->successNotificationTitle('Calon dihapus.');
     }

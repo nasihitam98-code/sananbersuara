@@ -1287,3 +1287,8 @@ body[data-phase="finished"] .screen__grid {
 .photo.focus-80 img { object-position: center 80%; }
 .photo.focus-90 img { object-position: center 90%; }
 .photo.focus-100 img { object-position: center 100%; }
+
+/* Calon berpasangan (ketua & wakil): dua foto berdampingan, foto wakil sedikit menumpuk. */
+.pair { display: inline-flex; flex: none; align-items: center; }
+.pair .photo--mate { margin-left: -14px; }
+.pair .photo--mate img, .pair .photo--mate .photo__initials { box-shadow: 0 0 0 3px #fff; }

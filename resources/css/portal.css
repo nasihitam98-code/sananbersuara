@@ -2249,3 +2249,7 @@ h4 {
     aspect-ratio: 4 / 5;
     height: auto;
 }
+
+/* Calon berpasangan (ketua & wakil): dua potret berdampingan dalam lebar yang sama. */
+.portrait-pair { display: inline-flex; gap: 6px; }
+.portrait-pair > .portrait { width: 110px; }

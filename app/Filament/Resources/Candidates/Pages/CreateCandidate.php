@@ -11,6 +11,7 @@ use App\Models\Candidate;
 use App\Models\GalleryPhoto;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\CandidatePhotoProcessor;
 use App\Services\Candidates\CandidateGallery;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -86,7 +87,8 @@ class CreateCandidate extends CreateRecord
         $data['status'] ??= CandidateStatus::Aktif;
         $upload = $data['photo_upload'] ?? null;
         $galleryPick = $data['gallery_photo_pick'] ?? null;
-        unset($data['photo_upload'], $data['gallery_photo_pick']);
+        $runningMateUpload = $data['running_mate_photo_upload'] ?? null;
+        unset($data['photo_upload'], $data['gallery_photo_pick'], $data['running_mate_photo_upload']);
 
         $candidate = new Candidate($data);
         $candidate->ballot()->associate($ballot);
@@ -95,6 +97,7 @@ class CreateCandidate extends CreateRecord
         app(AuditLogger::class)->log('candidate.created', $candidate, $ballot->election, meta: $candidate->only(['number', 'name', 'status']));
 
         static::attachPhoto($candidate, $upload, $galleryPick);
+        static::attachRunningMatePhoto($candidate, $runningMateUpload);
 
         return $candidate;
     }
@@ -102,6 +105,22 @@ class CreateCandidate extends CreateRecord
     /**
      * Foto calon dari unggahan baru (ikut tersimpan di Media), atau (bila tidak ada) dari Media. Dipakai juga saat Ubah.
      */
+    /**
+     * Foto wakil calon berpasangan dari unggahan (tidak lewat Media). Dipakai juga saat Ubah.
+     */
+    public static function attachRunningMatePhoto(Candidate $candidate, mixed $upload): void
+    {
+        if (blank($upload) || ! $candidate->hasRunningMate()) {
+            return;
+        }
+
+        try {
+            app(CandidatePhotoProcessor::class)->replaceRunningMate($candidate, $upload);
+        } catch (RuntimeException $exception) {
+            Notification::make()->title('Foto wakil ditolak: '.$exception->getMessage())->warning()->send();
+        }
+    }
+
     public static function attachPhoto(Candidate $candidate, mixed $upload, mixed $galleryPick): void
     {
         /** @var User $user */

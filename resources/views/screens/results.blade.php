@@ -64,16 +64,16 @@
                                 <span class="podium__badge podium__badge--{{ $podiumIndex + 1 }}">{{ $first['rank'] }}</span>
                                 @if ($group->count() === 1)
                                     @if ($first['candidate']->photoUrl('card'))
-                                        <img class="podium__photo" src="{{ $first['candidate']->photoUrl('card') }}" alt="Foto {{ $first['candidate']->name }}">
+                                        <img class="podium__photo" src="{{ $first['candidate']->photoUrl('card') }}" alt="Foto {{ $first['candidate']->ticketName() }}">
                                     @else
                                         <span class="podium__photo podium__photo--initials">{{ $first['candidate']->initials() }}</span>
                                     @endif
-                                    <p class="podium__name">{{ $first['candidate']->name }}</p>
+                                    <p class="podium__name">{{ $first['candidate']->ticketName() }}</p>
                                 @else
                                     <span class="podium__photo podium__photo--initials podium__photo--tie">{{ $group->count() }}</span>
                                     <p class="podium__name">{{ $group->count() }} calon seri</p>
                                     <p class="podium__tie-names">
-                                        {{ $group->take(3)->map(fn (array $row): string => $row['candidate']->name)->implode(', ') }}{{ $group->count() > 3 ? ', dan '.($group->count() - 3).' lainnya' : '' }}
+                                        {{ $group->take(3)->map(fn (array $row): string => $row['candidate']->ticketName())->implode(', ') }}{{ $group->count() > 3 ? ', dan '.($group->count() - 3).' lainnya' : '' }}
                                     </p>
                                 @endif
                                 <p class="muted">{{ $first['votes'] }} suara{{ $group->count() > 1 ? ' masing-masing' : '' }} · {{ \Illuminate\Support\Number::percentage($first['percent'], maxPrecision: 1) }}</p>
@@ -90,7 +90,7 @@
                             {{-- Calon tanpa suara tidak diberi peringkat (bukan "#3" bersama). --}}
                             <span class="results__rank">{{ $row['votes'] > 0 ? '#'.$row['rank'] : '–' }}</span>
                             @if ($candidate->photoUrl('thumb'))
-                                <img class="results__photo" src="{{ $candidate->photoUrl('thumb') }}" alt="Foto {{ $candidate->name }}">
+                                <img class="results__photo" src="{{ $candidate->photoUrl('thumb') }}" alt="Foto {{ $candidate->ticketName() }}">
                             @else
                                 <span class="results__photo results__photo--initials">{{ $candidate->initials() }}</span>
                             @endif

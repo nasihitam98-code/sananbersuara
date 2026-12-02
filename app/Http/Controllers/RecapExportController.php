@@ -59,7 +59,7 @@ class RecapExportController extends Controller
                     $slot['unit']?->name ?? 'Semua',
                     $row['rank'],
                     $row['candidate']->displayNumber(),
-                    $row['candidate']->name,
+                    $row['candidate']->ticketName(),
                     $row['candidate']->originLabel() ?? '',
                     $row['votes'],
                     $row['percent'],

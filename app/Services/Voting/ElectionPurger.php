@@ -37,9 +37,9 @@ class ElectionPurger
 
         Candidate::query()
             ->whereHas('ballot', fn (Builder $ballot): Builder => $ballot->where('election_id', $election->id))
-            ->whereNotNull('photo_key')
+            ->where(fn (Builder $query): Builder => $query->whereNotNull('photo_key')->orWhereNotNull('running_mate_photo_key'))
             ->get()
-            ->each(fn (Candidate $candidate) => $this->photos->remove($candidate));
+            ->each(fn (Candidate $candidate) => $this->photos->removeAll($candidate));
 
         $snapshot = $election->only(['name', 'mode', 'status']);
 

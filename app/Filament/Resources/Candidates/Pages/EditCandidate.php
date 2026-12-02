@@ -49,20 +49,27 @@ class EditCandidate extends EditRecord
      */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $before = $record->only(['number', 'name', 'status', 'origin_unit_id']);
+        $before = $record->only(['number', 'name', 'running_mate_name', 'status', 'origin_unit_id']);
         $upload = $data['photo_upload'] ?? null;
         $galleryPick = $data['gallery_photo_pick'] ?? null;
-        unset($data['photo_upload'], $data['gallery_photo_pick']);
+        $runningMateUpload = $data['running_mate_photo_upload'] ?? null;
+        unset($data['photo_upload'], $data['gallery_photo_pick'], $data['running_mate_photo_upload']);
 
         $record->update($data);
 
         app(AuditLogger::class)->log('candidate.updated', $record, $record->ballot->election, meta: [
             'before' => $before,
-            'after' => $record->only(['number', 'name', 'status', 'origin_unit_id']),
+            'after' => $record->only(['number', 'name', 'running_mate_name', 'status', 'origin_unit_id']),
         ]);
 
         // Pilihan dari Media hanya dipakai bila berbeda dari gambar yang sudah terpasang.
         CreateCandidate::attachPhoto($record, $upload, (int) $galleryPick === (int) $record->gallery_photo_id ? null : $galleryPick);
+        CreateCandidate::attachRunningMatePhoto($record, $runningMateUpload);
+
+        // Wakil dikosongkan: foto wakil ikut dibuang.
+        if (! $record->hasRunningMate() && $record->running_mate_photo_key !== null) {
+            app(CandidatePhotoProcessor::class)->removeRunningMate($record);
+        }
 
         return $record;
     }

@@ -45,7 +45,7 @@
                 <div class="contender tone--{{ $row['tone'] }} {{ $row['elected'] ? 'is-elected' : '' }}">
                     @include('public.partials.portrait', ['candidate' => $row['candidate'], 'class' => 'portrait--'.$row['tone']])
                     <p class="contender__number">Nomor {{ $row['candidate']->displayNumber() }}@if ($row['candidate']->originLabel()) · {{ $row['candidate']->originLabel() }}@endif</p>
-                    <p class="contender__name">{{ $row['candidate']->name }}</p>
+                    <p class="contender__name">{{ $row['candidate']->ticketName() }}</p>
                     @if ($card['profiles'] ?? false)
                         @include('public.partials.profile-button', ['candidate' => $row['candidate']])
                     @endif
@@ -70,7 +70,7 @@
                     @endunless
                     @include('public.partials.portrait', ['candidate' => $row['candidate'], 'class' => 'portrait--'.$row['tone']])
                     <span class="standing__body">
-                        <span class="standing__name">{{ $row['candidate']->name }}</span>
+                        <span class="standing__name">{{ $row['candidate']->ticketName() }}</span>
                         <span class="standing__meta">Nomor {{ $row['candidate']->displayNumber() }}@if ($row['candidate']->originLabel()) · {{ $row['candidate']->originLabel() }}@endif</span>
                         @if ($card['profiles'] ?? false)
                             @include('public.partials.profile-button', ['candidate' => $row['candidate']])
@@ -95,7 +95,7 @@
 
     @if ($count > 0 && ! $showcase)
         {{-- Batang perbandingan: potongan berurutan sesuai nomor, sama dengan urutan kartu. --}}
-        <span class="share" role="img" aria-label="Perbandingan suara: {{ $byNumber->map(fn (array $row): string => $row['candidate']->name.' '.$percent($row['percent']).'%')->implode(', ') }}">
+        <span class="share" role="img" aria-label="Perbandingan suara: {{ $byNumber->map(fn (array $row): string => $row['candidate']->ticketName().' '.$percent($row['percent']).'%')->implode(', ') }}">
             <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
                 @php($offset = 0.0)
                 @foreach ($byNumber as $row)

@@ -21,7 +21,7 @@
                     <div class="min-w-0">
                         <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">Nomor {{ $candidate->displayNumber() }}{{ $candidate->originLabel() ? ' · Asal '.$candidate->originLabel() : '' }}</p>
                         <x-filament::link :href="\App\Filament\Resources\Candidates\CandidateResource::getUrl('edit', ['record' => $candidate])" class="truncate">
-                            {{ $candidate->name }}
+                            {{ $candidate->ticketName() }}
                         </x-filament::link>
                     </div>
                 </li>

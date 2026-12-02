@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['unit_id', 'origin_unit_id', 'number', 'name', 'vision', 'mission', 'status'])]
+#[Fillable(['unit_id', 'origin_unit_id', 'number', 'name', 'running_mate_name', 'vision', 'mission', 'status'])]
 #[RouteKey('public_id')]
 class Candidate extends Model
 {
@@ -112,7 +112,35 @@ class Candidate extends Model
      */
     public function nameWithOrigin(): string
     {
-        return $this->originLabel() === null ? $this->name : "{$this->name} ({$this->originLabel()})";
+        return $this->originLabel() === null ? $this->ticketName() : "{$this->ticketName()} ({$this->originLabel()})";
+    }
+
+    /**
+     * Calon berpasangan: satu nomor urut untuk ketua dan wakil.
+     */
+    public function hasRunningMate(): bool
+    {
+        return filled($this->running_mate_name);
+    }
+
+    /**
+     * Nama tampilan di surat suara dan hasil: "Ketua & Wakil" bila berpasangan.
+     */
+    public function ticketName(): string
+    {
+        return $this->hasRunningMate() ? "{$this->name} & {$this->running_mate_name}" : $this->name;
+    }
+
+    /**
+     * URL foto wakil ukuran tertentu, atau null bila tidak berpasangan / belum ada foto.
+     */
+    public function runningMatePhotoUrl(string $size = 'card'): ?string
+    {
+        if (! $this->hasRunningMate() || $this->running_mate_photo_key === null) {
+            return null;
+        }
+
+        return Storage::disk(config('voting.photo.disk'))->url(config('voting.photo.directory')."/{$this->running_mate_photo_key}-{$size}.webp");
     }
 
     public function photoPath(string $size): ?string

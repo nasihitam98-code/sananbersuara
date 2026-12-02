@@ -124,7 +124,7 @@
                                 @php($leaders = collect($tally['candidates'])->filter(fn ($line) => $line['rank'] === 1 && $line['votes'] > 0))
                                 @if ($leaders->isNotEmpty())
                                     <p class="mt-1 text-base font-bold text-success-700 dark:text-success-400">
-                                        Suara terbanyak: {{ $leaders->map(fn ($line) => $line['candidate']->displayNumber().' · '.$line['candidate']->name)->implode(' dan ') }}
+                                        Suara terbanyak: {{ $leaders->map(fn ($line) => $line['candidate']->displayNumber().' · '.$line['candidate']->ticketName())->implode(' dan ') }}
                                         — {{ $leaders->first()['votes'] }} suara ({{ \Illuminate\Support\Number::format($leaders->first()['percent'], maxPrecision: 1) }}%)
                                     </p>
                                 @endif
@@ -161,7 +161,7 @@
                         <div class="mt-3 rounded-lg bg-gray-50 p-3 text-sm dark:bg-white/5">
                             @if ($row['outcome'])
                                 <strong>{{ $row['outcome']->label() }}:</strong>
-                                {{ $row['outcome']->candidates->map(fn ($c) => $c->displayNumber().' · '.$c->name)->implode(', ') ?: '-' }}
+                                {{ $row['outcome']->candidates->map(fn ($c) => $c->displayNumber().' · '.$c->ticketName())->implode(', ') ?: '-' }}
                                 @if ($row['outcome']->note)
                                     <span class="text-gray-500">({{ $row['outcome']->note }})</span>
                                 @endif

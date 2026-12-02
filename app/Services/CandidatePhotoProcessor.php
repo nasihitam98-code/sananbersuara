@@ -29,6 +29,38 @@ class CandidatePhotoProcessor
      */
     public function replace(Candidate $candidate, string $sourcePath): void
     {
+        $this->store($candidate, $sourcePath, 'photo_key');
+    }
+
+    /**
+     * Foto wakil (calon berpasangan): diproses sama seperti foto ketua.
+     */
+    public function replaceRunningMate(Candidate $candidate, string $sourcePath): void
+    {
+        $this->store($candidate, $sourcePath, 'running_mate_photo_key');
+    }
+
+    /**
+     * Hapus semua file foto calon (ketua dan wakil), mis. saat calon atau pemilihan dihapus.
+     */
+    public function removeAll(Candidate $candidate): void
+    {
+        $this->deleteFiles($candidate->photo_key);
+        $this->deleteFiles($candidate->running_mate_photo_key);
+        $candidate->forceFill(['photo_key' => null, 'running_mate_photo_key' => null, 'gallery_photo_id' => null])->save();
+    }
+
+    public function removeRunningMate(Candidate $candidate): void
+    {
+        $this->deleteFiles($candidate->running_mate_photo_key);
+        $candidate->forceFill(['running_mate_photo_key' => null])->save();
+    }
+
+    /**
+     * @param  'photo_key'|'running_mate_photo_key'  $column
+     */
+    private function store(Candidate $candidate, string $sourcePath, string $column): void
+    {
         $absolute = Storage::disk('local')->path($sourcePath);
 
         try {
@@ -38,7 +70,7 @@ class CandidatePhotoProcessor
                 throw new RuntimeException('Berkas bukan gambar JPG/PNG/WebP yang valid.');
             }
 
-            $oldKey = $candidate->photo_key;
+            $oldKey = $candidate->{$column};
             $newKey = Str::lower(Str::random(40));
             $disk = Storage::disk(config('voting.photo.disk'));
             $manager = ImageManager::usingDriver(GdDriver::class);
@@ -56,10 +88,10 @@ class CandidatePhotoProcessor
                 $disk->put(config('voting.photo.directory')."/{$newKey}-{$size}.webp", (string) $encoded);
             }
 
-            $candidate->forceFill(['photo_key' => $newKey, 'gallery_photo_id' => null])->save();
+            $candidate->forceFill($column === 'photo_key' ? ['photo_key' => $newKey, 'gallery_photo_id' => null] : [$column => $newKey])->save();
             $this->deleteFiles($oldKey);
 
-            $this->audit->log('candidate.photo_replaced', $candidate, $candidate->ballot->election, meta: [
+            $this->audit->log($column === 'photo_key' ? 'candidate.photo_replaced' : 'candidate.running_mate_photo_replaced', $candidate, $candidate->ballot->election, meta: [
                 'had_previous' => $oldKey !== null,
             ]);
         } finally {

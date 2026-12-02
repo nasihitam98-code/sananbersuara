@@ -135,14 +135,14 @@
                                     @if ($group->count() > 1)
                                         <span class="{{ $podiumIndex === 0 ? 'h-32 w-32' : 'h-24 w-24' }} grid place-items-center rounded-full bg-gray-200 text-4xl font-black text-primary-700">{{ $group->count() }}</span>
                                         <p class="{{ $podiumIndex === 0 ? 'text-2xl' : 'text-lg' }} font-bold">{{ $group->count() }} calon seri</p>
-                                        <p class="max-w-xs text-sm text-gray-500">{{ $group->take(3)->map(fn (array $row): string => $row['candidate']->name)->implode(', ') }}{{ $group->count() > 3 ? ', dan '.($group->count() - 3).' lainnya' : '' }}</p>
+                                        <p class="max-w-xs text-sm text-gray-500">{{ $group->take(3)->map(fn (array $row): string => $row['candidate']->ticketName())->implode(', ') }}{{ $group->count() > 3 ? ', dan '.($group->count() - 3).' lainnya' : '' }}</p>
                                     @else
                                         @if ($podium['candidate']->photoUrl('card'))
-                                            <img src="{{ $podium['candidate']->photoUrl('card') }}" alt="Foto {{ $podium['candidate']->name }}" class="{{ $podiumIndex === 0 ? 'h-32 w-32' : 'h-24 w-24' }} rounded-full object-cover object-top ring-4 {{ $podiumIndex === 0 ? 'ring-warning-400' : 'ring-gray-300' }}">
+                                            <img src="{{ $podium['candidate']->photoUrl('card') }}" alt="Foto {{ $podium['candidate']->ticketName() }}" class="{{ $podiumIndex === 0 ? 'h-32 w-32' : 'h-24 w-24' }} rounded-full object-cover object-top ring-4 {{ $podiumIndex === 0 ? 'ring-warning-400' : 'ring-gray-300' }}">
                                         @else
                                             <span class="{{ $podiumIndex === 0 ? 'h-32 w-32 text-4xl' : 'h-24 w-24 text-2xl' }} grid place-items-center rounded-full bg-gray-200 font-black text-primary-700">{{ $podium['candidate']->initials() }}</span>
                                         @endif
-                                        <p class="{{ $podiumIndex === 0 ? 'text-2xl' : 'text-lg' }} font-bold">{{ $podium['candidate']->name }}</p>
+                                        <p class="{{ $podiumIndex === 0 ? 'text-2xl' : 'text-lg' }} font-bold">{{ $podium['candidate']->ticketName() }}</p>
                                     @endif
                                     <p class="text-gray-500">{{ $podium['votes'] }} suara{{ $group->count() > 1 ? ' masing-masing' : '' }} · {{ \Illuminate\Support\Number::percentage($podium['percent'], maxPrecision: 1) }}</p>
                                     <div class="{{ $height }} grid w-full place-items-center rounded-t-xl text-3xl font-black text-white {{ $podiumIndex === 0 ? 'bg-warning-400' : 'bg-primary-400' }}">#{{ $podium['rank'] }}</div>
@@ -182,7 +182,7 @@
                         >
                             <span class="text-2xl font-black text-gray-400 tabular-nums">{{ $row['votes'] > 0 ? '#'.$row['rank'] : '–' }}</span>
                             @if ($candidate->photoUrl('thumb'))
-                                <img src="{{ $candidate->photoUrl('thumb') }}" alt="Foto {{ $candidate->name }}" class="h-14 w-14 rounded-full object-cover object-top">
+                                <img src="{{ $candidate->photoUrl('thumb') }}" alt="Foto {{ $candidate->ticketName() }}" class="h-14 w-14 rounded-full object-cover object-top">
                             @else
                                 <span class="grid h-14 w-14 place-items-center rounded-full bg-gray-200 font-bold text-primary-700">{{ $candidate->initials() }}</span>
                             @endif

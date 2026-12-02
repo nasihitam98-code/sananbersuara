@@ -9,7 +9,7 @@
                 @include('public.partials.portrait', ['candidate' => $candidate, 'class' => 'portrait--blue'])
                 <div>
                     <p class="profile-dialog__meta">Nomor {{ $candidate->displayNumber() }}@if ($candidate->originLabel()) · {{ $candidate->originLabel() }}@endif</p>
-                    <p class="profile-dialog__name" id="profil-judul-{{ $candidate->public_id }}">{{ $candidate->name }}</p>
+                    <p class="profile-dialog__name" id="profil-judul-{{ $candidate->public_id }}">{{ $candidate->ticketName() }}</p>
                 </div>
             </div>
 

@@ -6,7 +6,7 @@
                 @include('voter.partials.photo', ['candidate' => $candidate, 'size' => 'thumb'])
                 <div>
                     <p class="candidate__number">Nomor {{ $candidate->displayNumber() }}</p>
-                    <p class="profile__name" id="profile-title-{{ $candidate->public_id }}">{{ $candidate->name }}</p>
+                    <p class="profile__name" id="profile-title-{{ $candidate->public_id }}">{{ $candidate->ticketName() }}</p>
                     @if ($candidate->originLabel())
                         <p class="candidate__origin">Asal {{ $candidate->originLabel() }}</p>
                     @endif

@@ -5,7 +5,7 @@
 <label
     class="candidate"
     data-number="{{ $candidate->displayNumber() }}"
-    data-name="{{ $candidate->name }}"
+    data-name="{{ $candidate->ticketName() }}"
     data-origin="{{ $candidate->originLabel() }}"
     data-initials="{{ $candidate->initials() }}"
     data-photo-large="{{ $candidate->photoUrl('card') }}"
@@ -16,7 +16,7 @@
         @include('voter.partials.photo', ['candidate' => $candidate, 'responsive' => true])
         <span class="candidate__text">
             <span class="candidate__number">Nomor {{ $candidate->displayNumber() }}</span>
-            <span class="candidate__name">{{ $candidate->name }}</span>
+            <span class="candidate__name">{{ $candidate->ticketName() }}</span>
             @if ($candidate->originLabel())
                 <span class="candidate__origin">Asal {{ $candidate->originLabel() }}</span>
             @endif

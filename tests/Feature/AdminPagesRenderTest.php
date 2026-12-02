@@ -111,6 +111,31 @@ class AdminPagesRenderTest extends TestCase
             ->assertHasFormErrors(['number' => 'unique']);
     }
 
+    public function test_candidate_can_run_as_a_pair_under_one_number(): void
+    {
+        $election = Election::factory()->create();
+        $ballot = Ballot::factory()->for($election)->create();
+
+        Livewire::test(CreateCandidate::class)
+            ->fillForm(['ballot_id' => $ballot->id, 'number' => 1, 'name' => 'Andi Pratama', 'running_mate_name' => 'Budi Santoso'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $pair = $ballot->candidates()->firstOrFail();
+        $this->assertTrue($pair->hasRunningMate());
+        $this->assertSame('Andi Pratama & Budi Santoso', $pair->ticketName());
+        $this->assertNull($pair->runningMatePhotoUrl());
+
+        $single = Candidate::factory()->for($ballot)->create(['number' => 2, 'name' => 'Citra Lestari']);
+        $this->assertFalse($single->hasRunningMate());
+        $this->assertSame('Citra Lestari', $single->ticketName());
+
+        $html = view('voter.partials.candidate-option', ['candidate' => $pair])->render();
+        $this->assertStringContainsString('Andi Pratama &amp; Budi Santoso', $html);
+        $this->assertStringContainsString('photo--mate', $html);
+        $this->assertStringContainsString('portrait--mate', view('public.partials.portrait', ['candidate' => $pair])->render());
+    }
+
     public function test_candidate_form_prefills_ballot_and_next_number(): void
     {
         $election = Election::factory()->create();
