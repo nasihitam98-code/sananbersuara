@@ -63,7 +63,7 @@
                             @endif
                         </p>
                     @else
-                        <p class="hero__text">{{ $quick ? 'Hasil sementara (quick count) ada di bawah. Hasil resmi diumumkan setelah panitia memeriksa dan menetapkannya.' : 'Informasi resmi pemilihan warga dari panitia.' }}</p>
+                        <p class="hero__text">{{ $quick ? 'Hasil sementara (quick count) ada di bawah. Hasil resmi diumumkan setelah panitia memeriksa dan menetapkannya.' : ($isRtPortal ? 'Informasi resmi pemilihan warga dari panitia.' : 'Informasi resmi pemilihan dari panitia.') }}</p>
                     @endif
                 </div>
             </div>

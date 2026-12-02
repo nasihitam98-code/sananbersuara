@@ -103,7 +103,7 @@ class ElectionChecklist
                 'url' => VoterResource::getUrl('index'),
             ];
             $steps[] = [
-                'title' => 'Akun petugas meja (Admin RT)',
+                'title' => $election->groupLabel() === 'RT' ? 'Akun petugas meja (Admin RT)' : 'Akun petugas meja (Petugas '.$election->groupLabel().')',
                 'done' => $deskOfficers > 0,
                 'detail' => $deskOfficers === 0
                     ? 'Belum ada. Buat akun petugas untuk tiap '.$election->groupLabel().' dengan izin Petugas Meja.'
