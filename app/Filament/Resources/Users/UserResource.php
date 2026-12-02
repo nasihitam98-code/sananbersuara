@@ -23,6 +23,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Password;
 use UnitEnum;
 
@@ -124,6 +125,18 @@ class UserResource extends Resource
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * Hanya akun pemilihan yang dimasuki: akun tanpa kelompok (Super Admin, staf) dan petugas kelompok pemilihan itu.
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        $election = Workspace::managedElection();
+
+        return parent::getEloquentQuery()->when($election !== null, fn (Builder $query): Builder => $query->where(
+            fn (Builder $query): Builder => $query->whereNull('unit_id')->orWhereIn('unit_id', Unit::query()->ofElection($election)->select('id'))
+        ));
     }
 
     public static function table(Table $table): Table
