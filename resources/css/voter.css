@@ -1301,3 +1301,9 @@ body[data-phase="finished"] .screen__grid {
 .ticket { display: flex; flex-direction: column; gap: 4px; font-size: 0.82em; line-height: 1.25; }
 .ticket__row { display: block; }
 .ticket__role { display: block; margin-bottom: 1px; font-size: 0.62em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+
+/* Bilik: pasangan calon muat di dalam kartu (dua foto berbagi lebar satu foto + sedikit), centang tetap di atas. */
+.candidates--grid .pair { display: flex; justify-content: center; width: min(210px, 96%); margin-inline: auto; }
+.candidates--grid .pair .photo { width: 58%; }
+.candidates--grid .pair .photo--mate { margin-left: -12%; }
+.candidates--grid .candidate__check { z-index: 2; }
