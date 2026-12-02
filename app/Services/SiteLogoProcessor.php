@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AppSetting;
+use App\Models\Election;
 use App\Models\GalleryPhoto;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -31,7 +32,7 @@ class SiteLogoProcessor
     /**
      * @param  string  $sourcePath  Path file unggahan sementara di disk "local".
      */
-    public function replace(string $sourcePath): void
+    public function replace(string $sourcePath, ?Election $election = null): void
     {
         $absolute = Storage::disk('local')->path($sourcePath);
 
@@ -50,11 +51,19 @@ class SiteLogoProcessor
             $path = self::DIRECTORY.'/logo-'.Str::lower(Str::random(32)).'.webp';
             Storage::disk('public')->put($path, (string) $image->encode(new WebpEncoder(quality: 90, strip: true)));
 
-            $old = AppSetting::get(AppSetting::LOGO_PATH);
-            AppSetting::put([AppSetting::LOGO_PATH => $path, AppSetting::LOGO_MEDIA_ID => null]);
+            if ($election !== null) {
+                $old = data_get($election->settings, 'branding.'.AppSetting::LOGO_PATH);
+                $settings = $election->settings ?? [];
+                data_set($settings, 'branding.'.AppSetting::LOGO_PATH, $path);
+                $election->forceFill(['settings' => $settings])->save();
+            } else {
+                $old = AppSetting::global(AppSetting::LOGO_PATH);
+                AppSetting::put([AppSetting::LOGO_PATH => $path, AppSetting::LOGO_MEDIA_ID => null]);
+            }
+
             $this->deleteFile($old);
 
-            $this->audit->log('settings.logo_replaced', meta: ['had_previous' => $old !== null]);
+            $this->audit->log('settings.logo_replaced', $election, $election, meta: ['had_previous' => $old !== null]);
         } finally {
             Storage::disk('local')->delete($sourcePath);
         }
@@ -72,9 +81,22 @@ class SiteLogoProcessor
         AppSetting::put([AppSetting::LOGO_MEDIA_ID => (string) $photo->id]);
     }
 
+    /**
+     * Hapus logo khusus pemilihan: kembali ke logo Pengaturan Tampilan.
+     */
+    public function removeFromElection(Election $election): void
+    {
+        $this->deleteFile(data_get($election->settings, 'branding.'.AppSetting::LOGO_PATH));
+        $settings = $election->settings ?? [];
+        data_forget($settings, 'branding.'.AppSetting::LOGO_PATH);
+        $election->forceFill(['settings' => $settings])->save();
+
+        $this->audit->log('settings.logo_removed', $election, $election);
+    }
+
     public function remove(): void
     {
-        $this->deleteFile(AppSetting::get(AppSetting::LOGO_PATH));
+        $this->deleteFile(AppSetting::global(AppSetting::LOGO_PATH));
         AppSetting::put([AppSetting::LOGO_PATH => null, AppSetting::LOGO_MEDIA_ID => null]);
 
         $this->audit->log('settings.logo_removed');

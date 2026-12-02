@@ -33,7 +33,7 @@ class UserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Lainnya';
+    protected static string|UnitEnum|null $navigationGroup = 'Persiapan';
 
     protected static ?int $navigationSort = 2;
 

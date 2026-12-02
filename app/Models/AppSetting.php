@@ -30,6 +30,13 @@ class AppSetting extends Model
     /** Ikon tab browser bawaan (kotak merah bercentang) bila belum ada logo. */
     public const DEFAULT_FAVICON = 'favicon.svg';
 
+    /**
+     * Kunci yang boleh diisi per pemilihan (settings.branding.*).
+     *
+     * @var array<int, string>
+     */
+    public const PER_ELECTION = [self::SITE_NAME, self::AREA_NAME, self::PUBLIC_NOTICE, self::LOGO_PATH];
+
     protected $primaryKey = 'key';
 
     protected $keyType = 'string';
@@ -44,7 +51,27 @@ class AppSetting extends Model
         return Cache::rememberForever(self::CACHE_KEY, fn (): array => static::query()->pluck('value', 'key')->all());
     }
 
+    /**
+     * Nilai tampilan: milik pemilihan aktif bila diisi di "Nama & pengaturan" (nama aplikasi, wilayah, pengumuman, logo),
+     * selain itu nilai Pengaturan Tampilan.
+     */
     public static function get(string $key, ?string $default = null): ?string
+    {
+        if (in_array($key, self::PER_ELECTION, true)) {
+            $override = data_get(Election::active()?->settings, "branding.{$key}");
+
+            if (filled($override)) {
+                return (string) $override;
+            }
+        }
+
+        return static::global($key, $default);
+    }
+
+    /**
+     * Nilai Pengaturan Tampilan saja (tanpa pengaturan pemilihan aktif).
+     */
+    public static function global(string $key, ?string $default = null): ?string
     {
         $value = static::allValues()[$key] ?? null;
 

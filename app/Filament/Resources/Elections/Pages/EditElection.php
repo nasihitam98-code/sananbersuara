@@ -8,23 +8,28 @@ use App\Filament\Resources\Elections\ElectionResource;
 use App\Filament\Support\ElectionChecklist;
 use App\Filament\Support\Reauthenticate;
 use App\Filament\Support\ReloadPage;
+use App\Models\AppSetting;
 use App\Models\Election;
 use App\Services\AuditLogger;
 use App\Services\Results\QuickCount;
+use App\Services\SiteLogoProcessor;
 use App\Services\Voting\ElectionLifecycle;
 use App\Services\Voting\VotingException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
+use RuntimeException;
 
 /**
  * @property Election $record
@@ -206,6 +211,51 @@ class EditElection extends EditRecord
             });
     }
 
+    /**
+     * Logo khusus pemilihan ini (tampil selama pemilihan aktif); kosong = logo Pengaturan Tampilan.
+     */
+    private function logoAction(): Action
+    {
+        return Action::make('electionLogo')
+            ->label('Logo pemilihan')
+            ->icon('heroicon-o-photo')
+            ->color('gray')
+            ->modalHeading('Logo pemilihan')
+            ->modalDescription('Tampil di halaman publik dan panel selama pemilihan ini aktif. PNG persegi berlatar transparan paling bagus.')
+            ->modalSubmitActionLabel('Simpan')
+            ->schema([
+                FileUpload::make('logo')
+                    ->label('Unggah logo')
+                    ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(2048)
+                    ->disk('local')
+                    ->directory('unggahan-sementara')
+                    ->visibility('private'),
+                Toggle::make('remove')
+                    ->label('Hapus logo pemilihan (pakai logo Pengaturan Tampilan)')
+                    ->visible(fn (): bool => filled(data_get($this->record->settings, 'branding.'.AppSetting::LOGO_PATH))),
+            ])
+            ->action(function (array $data): void {
+                $processor = app(SiteLogoProcessor::class);
+
+                try {
+                    if (filled($data['logo'] ?? null)) {
+                        $processor->replace($data['logo'], $this->record);
+                    } elseif ($data['remove'] ?? false) {
+                        $processor->removeFromElection($this->record);
+                    }
+                } catch (RuntimeException $exception) {
+                    Notification::make()->title('Logo tidak bisa dipakai')->body($exception->getMessage())->danger()->send();
+
+                    return;
+                }
+
+                $this->record->refresh();
+                Notification::make()->title('Logo pemilihan disimpan.')->success()->send();
+            });
+    }
+
     private function settingsAction(): Action
     {
         return Action::make('settings')
@@ -246,6 +296,7 @@ class EditElection extends EditRecord
     {
         return [
             $this->settingsAction(),
+            $this->logoAction(),
             $this->publicListingAction(),
             $this->publicProfilesAction(),
             $this->quickCountAction(),

@@ -7,12 +7,14 @@ use App\Enums\ElectionStatus;
 use App\Filament\Pages\DeskPage;
 use App\Filament\Pages\DevicesPage;
 use App\Filament\Pages\MonitoringPage;
+use App\Filament\Resources\Elections\ElectionResource;
 use App\Filament\Resources\Units\Pages\ManageUnits;
 use App\Filament\Resources\Voters\Pages\ListVoters;
 use App\Filament\Resources\Voters\VoterResource;
 use App\Filament\Support\ElectionChecklist;
 use App\Filament\Support\Workspace;
 use App\Filament\Widgets\HomeGuide;
+use App\Models\AppSetting;
 use App\Models\AuditLog;
 use App\Models\Ballot;
 use App\Models\Candidate;
@@ -246,6 +248,26 @@ class ElectionSeparationTest extends TestCase
 
         $summary = collect((new HomeGuide)->preparationSummary($empty))->firstWhere('label', 'Pemilih terdaftar');
         $this->assertSame(0, $summary['value']);
+    }
+
+    public function test_each_election_can_have_its_own_display_name_and_logo(): void
+    {
+        AppSetting::put([AppSetting::SITE_NAME => 'Pemilihan Warga RW 05']);
+        $this->kampus->forceFill(['settings' => ['branding' => [AppSetting::SITE_NAME => 'Pemilihan BEM FKH UB']]])->save();
+
+        app(ElectionActivator::class)->activate($this->rt, $this->superAdmin);
+        $this->assertSame('Pemilihan Warga RW 05', AppSetting::get(AppSetting::SITE_NAME));
+
+        app(ElectionActivator::class)->activate($this->kampus, $this->superAdmin);
+        $this->assertSame('Pemilihan BEM FKH UB', AppSetting::get(AppSetting::SITE_NAME));
+        $this->assertSame('Pemilihan Warga RW 05', AppSetting::global(AppSetting::SITE_NAME));
+
+        // Simpan "Nama & pengaturan" tanpa logo baru: logo pemilihan yang sudah ada tetap.
+        $merged = ElectionResource::mergeSettings(
+            ['branding' => [AppSetting::SITE_NAME => 'BEM FKH', AppSetting::AREA_NAME => '']],
+            ['branding' => [AppSetting::SITE_NAME => 'Lama', AppSetting::LOGO_PATH => 'tampilan/logo-x.webp']],
+        );
+        $this->assertSame(['logo_path' => 'tampilan/logo-x.webp', 'site_name' => 'BEM FKH'], $merged['branding']);
     }
 
     public function test_each_election_names_its_groups_itself(): void

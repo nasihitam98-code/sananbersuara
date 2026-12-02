@@ -12,6 +12,7 @@ use App\Filament\Resources\Elections\RelationManagers\HistoryRelationManager;
 use App\Filament\Resources\Elections\RelationManagers\StaffRelationManager;
 use App\Filament\Support\QuickStart;
 use App\Filament\Support\Workspace;
+use App\Models\AppSetting;
 use App\Models\Candidate;
 use App\Models\Election;
 use App\Services\AuditLogger;
@@ -21,6 +22,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -70,7 +72,17 @@ class ElectionResource extends Resource
         $filled = array_filter($submitted ?? [], fn (mixed $value): bool => $value !== null && $value !== '');
         $formKeys = array_keys($submitted ?? []);
 
-        return array_merge(array_diff_key($existing ?? [], array_flip($formKeys)), $filled);
+        $merged = array_merge(array_diff_key($existing ?? [], array_flip($formKeys)), $filled);
+
+        // Tampilan pemilihan: isian teks dari form, logo (diunggah terpisah) tetap dipertahankan.
+        if (is_array($submitted['branding'] ?? null)) {
+            $merged['branding'] = array_merge(
+                array_diff_key($existing['branding'] ?? [], $submitted['branding']),
+                array_filter($submitted['branding'], fn (mixed $value): bool => filled($value)),
+            );
+        }
+
+        return $merged;
     }
 
     /**
@@ -133,6 +145,24 @@ class ElectionResource extends Resource
                         ->helperText('Nama kelompok pemilih di menu dan form (mis. Daftar TPS, Tambah TPS). Kosongkan untuk RT. Contoh: TPS, Fakultas, Kelas, Dusun.')
                         ->placeholder('RT')
                         ->maxLength(30),
+                ]),
+            Section::make('Tampilan saat pemilihan ini aktif (opsional)')
+                ->description('Dipakai di halaman publik dan panel selama pemilihan ini aktif. Kosongkan untuk memakai Pengaturan Tampilan. Logo diatur lewat tombol "Logo pemilihan".')
+                ->collapsible()
+                ->schema([
+                    TextInput::make('settings.branding.'.AppSetting::SITE_NAME)
+                        ->label('Nama aplikasi')
+                        ->placeholder(fn (): string => AppSetting::global(AppSetting::SITE_NAME) ?? 'Contoh: Pemilihan BEM & DPM FKH UB')
+                        ->maxLength(60),
+                    TextInput::make('settings.branding.'.AppSetting::AREA_NAME)
+                        ->label('Nama wilayah / lembaga')
+                        ->placeholder('Contoh: Fakultas Kedokteran Hewan Universitas Brawijaya')
+                        ->maxLength(100),
+                    Textarea::make('settings.branding.'.AppSetting::PUBLIC_NOTICE)
+                        ->label('Pengumuman di halaman publik')
+                        ->placeholder('Contoh: Pemungutan suara Senin 8 Des 2026, 08.00–15.00 di Gedung A. Bawa KTM.')
+                        ->rows(3)
+                        ->maxLength(500),
                 ]),
             Section::make('Pengaturan lanjutan Mode Resmi (boleh dibiarkan)')
                 ->description('Kosongkan untuk memakai nilai bawaan. Bisa diubah selama status Draf atau Siap.')

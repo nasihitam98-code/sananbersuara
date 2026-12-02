@@ -60,9 +60,9 @@ class SiteSettings extends Page
     public function mount(): void
     {
         $this->form->fill([
-            AppSetting::SITE_NAME => AppSetting::get(AppSetting::SITE_NAME, config('app.name')),
-            AppSetting::AREA_NAME => AppSetting::get(AppSetting::AREA_NAME),
-            AppSetting::PUBLIC_NOTICE => AppSetting::get(AppSetting::PUBLIC_NOTICE),
+            AppSetting::SITE_NAME => AppSetting::global(AppSetting::SITE_NAME, config('app.name')),
+            AppSetting::AREA_NAME => AppSetting::global(AppSetting::AREA_NAME),
+            AppSetting::PUBLIC_NOTICE => AppSetting::global(AppSetting::PUBLIC_NOTICE),
         ]);
     }
 
@@ -72,7 +72,7 @@ class SiteSettings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Teks yang tampil di aplikasi')
-                    ->description('Berlaku untuk panel admin, halaman publik, HP pemilih, laptop bilik, dan email.')
+                    ->description('Nilai bawaan untuk semua pemilihan. Pemilihan bisa memakai nama, wilayah, pengumuman, dan logo sendiri lewat "Nama & pengaturan" dan "Logo pemilihan" di halaman pemilihannya.')
                     ->schema([
                         TextInput::make(AppSetting::SITE_NAME)
                             ->label('Nama aplikasi')
