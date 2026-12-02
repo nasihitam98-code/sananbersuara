@@ -1,3 +1,7 @@
+@php
+    $groupLabel ??= 'RT';
+    $isRtPortal ??= $groupLabel === 'RT';
+@endphp
 {{-- Cara memilih: alur di lokasi (HP) dan di TPS (bilik), plus kerahasiaan pilihan. --}}
 @php($dadakanOn = \App\Models\AppSetting::dadakanEnabled())
 <div class="grid {{ $dadakanOn ? 'grid--2' : 'grid--1' }}">
@@ -16,13 +20,13 @@
         ],
         [
             'icon' => 'booth',
-            'title' => 'Di TPS RT, di bilik suara',
-            'note' => 'Dipakai untuk pemilihan resmi Ketua RT dan Ketua RW.',
+            'title' => $isRtPortal ? 'Di TPS RT, di bilik suara' : 'Di TPS, di bilik suara',
+            'note' => $isRtPortal ? 'Dipakai untuk pemilihan resmi Ketua RT dan Ketua RW.' : 'Satu orang satu suara untuk tiap surat suara.',
             'steps' => [
-                ['Datang ke TPS RT Anda', 'Petugas memeriksa nama Anda di daftar pemilih.'],
+                [$isRtPortal ? 'Datang ke TPS RT Anda' : 'Datang ke TPS', 'Petugas memeriksa nama Anda di daftar pemilih.'],
                 ['Masuk bilik', 'Petugas membuka layar bilik untuk Anda. Tidak ada yang ikut melihat.'],
-                ['Pilih Ketua RT', 'Ketuk satu calon, periksa, lalu kirim.'],
-                ['Pilih Ketua RW', 'Lanjutkan ke surat suara berikutnya dengan cara yang sama.'],
+                [$isRtPortal ? 'Pilih Ketua RT' : 'Pilih di surat suara pertama', 'Ketuk satu calon, periksa, lalu kirim.'],
+                [$isRtPortal ? 'Pilih Ketua RW' : 'Lanjut ke surat suara berikutnya', 'Lanjutkan ke surat suara berikutnya dengan cara yang sama.'],
                 ['Selesai', 'Layar bilik terkunci kembali untuk pemilih berikutnya.'],
             ],
         ],

@@ -7,12 +7,12 @@
     <title>@yield('title') · {{ config('app.name') }}</title>
     <link rel="icon" href="{{ \App\Models\AppSetting::faviconUrl() }}">
     {{-- Pratinjau link saat dibagikan (WhatsApp, Telegram, dll.). --}}
-    <meta name="description" content="@yield('description', 'Pengumuman resmi pemilihan warga dari panitia.')">
+    <meta name="description" content="@yield('description', 'Pengumuman resmi pemilihan dari panitia.')">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="id_ID">
     <meta property="og:site_name" content="{{ config('app.name') }}">
     <meta property="og:title" content="@yield('title') · {{ config('app.name') }}">
-    <meta property="og:description" content="@yield('description', 'Pengumuman resmi pemilihan warga dari panitia.')">
+    <meta property="og:description" content="@yield('description', 'Pengumuman resmi pemilihan dari panitia.')">
     <meta property="og:url" content="{{ url()->current() }}">
     @vite(['resources/css/portal.css', 'resources/js/portal.js'])
 </head>

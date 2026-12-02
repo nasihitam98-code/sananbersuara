@@ -31,7 +31,7 @@
                     <p class="hero__text">
                         {{ $election->isDadakan()
                             ? 'Pemungutan suara di lokasi acara: warga yang hadir mendaftar di meja pintu, lalu memilih lewat HP dengan nama dan PIN.'
-                            : 'Pemungutan suara di TPS masing-masing RT: pemilih terdaftar memilih di bilik suara.' }}
+                            : ($isRtPortal ? 'Pemungutan suara di TPS masing-masing RT: pemilih terdaftar memilih di bilik suara.' : 'Pemungutan suara di TPS: pemilih terdaftar memilih di bilik suara.') }}
                         Hasil resmi diumumkan di halaman ini setelah panitia menetapkannya.
                     </p>
                     <div class="hero__actions">
@@ -51,8 +51,8 @@
             {{-- Banner ringkas setelah selesai: nama, tanggal diumumkan, partisipasi. Hasil langsung di bawahnya. --}}
             <div class="hero hero--calm hero--compact reveal">
                 <div class="hero__body">
-                    <span class="chip chip--done">{{ $featured ? 'Hasil resmi' : ($quick ? 'Voting selesai' : 'Portal pemilihan warga') }}</span>
-                    <h1 class="hero__title">{{ $featured?->name ?? $quick['election']->name ?? 'Informasi pemilihan warga' }}</h1>
+                    <span class="chip chip--done">{{ $featured ? 'Hasil resmi' : ($quick ? 'Voting selesai' : ($isRtPortal ? 'Portal pemilihan warga' : 'Portal pemilihan')) }}</span>
+                    <h1 class="hero__title">{{ $featured?->name ?? $quick['election']->name ?? ($isRtPortal ? 'Informasi pemilihan warga' : 'Informasi pemilihan') }}</h1>
                     @if ($featured)
                         <p class="hero__meta">
                             @if ($featured->published_at)

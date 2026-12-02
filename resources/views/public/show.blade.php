@@ -42,7 +42,7 @@
 
         {{-- Pilihan RT sebagai pil (seperti pilihan jenis pemilihan di referensi). --}}
         @if ($units->count() > 1)
-            <nav class="pills reveal" aria-label="Pilih RT">
+            <nav class="pills reveal" aria-label="Pilih {{ $groupLabel }}">
                 @foreach ($units as $unit)
                     <a class="pill {{ $unit->is($selectedUnit) ? 'is-active' : '' }}"
                        href="{{ route('public.show', [$election->public_id, 'rt' => $unit->code]) }}"

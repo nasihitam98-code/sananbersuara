@@ -1,3 +1,7 @@
+@php
+    $groupLabel ??= 'RT';
+    $isRtPortal ??= $groupLabel === 'RT';
+@endphp
 {{--
     Tabel rekap per RT (seperti tabel rekap di bagian bawah contoh): RT, jabatan, yang ditetapkan, perolehannya,
     partisipasi, status.
@@ -5,12 +9,12 @@
 --}}
 @php($percent = fn (float $value): string => rtrim(rtrim(number_format($value, 1, ',', ''), '0'), ',').'%')
 <div class="subsection reveal">
-    <h3 class="subsection__title">Rekap per RT</h3>
+    <h3 class="subsection__title">Rekap per {{ $groupLabel }}</h3>
     <div class="recap">
         <table class="recap__table">
             <thead>
                 <tr>
-                    <th scope="col">RT</th>
+                    <th scope="col">{{ $groupLabel }}</th>
                     <th scope="col">Jabatan</th>
                     <th scope="col">Yang ditetapkan</th>
                     <th scope="col" class="recap__num">Perolehan</th>
@@ -51,7 +55,7 @@
             @if ($turnout && $turnout['total'] > 0)
                 <tfoot>
                     <tr>
-                        <th scope="row" colspan="4">Semua RT</th>
+                        <th scope="row" colspan="4">Semua {{ $groupLabel }}</th>
                         <td class="recap__num">
                             <strong>{{ $percent($turnout['percent']) }}</strong>
                             <span class="recap__detail">{{ $turnout['voted'] }}/{{ $turnout['total'] }}</span>
@@ -62,5 +66,5 @@
             @endif
         </table>
     </div>
-    <p class="recap__note">Partisipasi = warga yang memilih dibanding {{ $election->isDadakan() ? 'warga yang hadir' : 'pemilih terdaftar' }}. Perolehan = suara sah untuk yang ditetapkan di RT tersebut, sesuai berita acara.</p>
+    <p class="recap__note">Partisipasi = {{ $isRtPortal ? 'warga' : 'pemilih' }} yang memilih dibanding {{ $election->isDadakan() ? 'warga yang hadir' : 'pemilih terdaftar' }}. Perolehan = suara sah untuk yang ditetapkan di RT tersebut, sesuai berita acara.</p>
 </div>

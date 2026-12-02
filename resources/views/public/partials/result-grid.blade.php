@@ -1,3 +1,7 @@
+@php
+    $groupLabel ??= 'RT';
+    $isRtPortal ??= $groupLabel === 'RT';
+@endphp
 {{--
     Kartu hasil: jabatan semua RT (mis. Ketua RW) besar di atas, lalu kartu per RT (digeser bila banyak).
     Dipakai hasil resmi dan quick count. Parameter: $cards (semua kartu), $unitCards (kartu per RT).
@@ -32,15 +36,15 @@
     --}}
     <div class="rt-pinned subsection" data-rt-pinned hidden></div>
     {{-- Tombol per RT: lompat ke kartu RT itu sekaligus menyematkannya. --}}
-    <nav class="rt-picker subsection reveal" data-rt-picker aria-label="Pilih RT Anda">
-        <span class="rt-picker__label">Pilih RT Anda:</span>
+    <nav class="rt-picker subsection reveal" data-rt-picker aria-label="Pilih {{ $groupLabel }} Anda">
+        <span class="rt-picker__label">Pilih {{ $groupLabel }} Anda:</span>
         @foreach ($unitCards->values() as $index => $card)
             <button type="button" class="rt-picker__chip" data-rt-jump="{{ $index }}" data-rt-code="{{ $card['unit']->code }}">{{ $card['unit']->name }}</button>
         @endforeach
     </nav>
     <div class="carousel {{ $perPage > 1 ? 'carousel--pages' : '' }} reveal" data-carousel data-per-page="{{ $perPage }}">
         <button type="button" class="carousel__nav carousel__nav--prev" data-carousel-prev aria-label="Sebelumnya">‹</button>
-        <div class="carousel__track" data-carousel-track tabindex="0" aria-label="Kartu hasil per RT">
+        <div class="carousel__track" data-carousel-track tabindex="0" aria-label="Kartu hasil per {{ $groupLabel }}">
             @foreach ($unitCards->chunk($perPage) as $page)
                 <div class="carousel__slide {{ $perPage > 1 ? 'carousel__page carousel__page--'.$perPage : '' }}" data-carousel-slide>
                     @foreach ($page as $card)

@@ -1,3 +1,7 @@
+@php
+    $groupLabel ??= 'RT';
+    $isRtPortal ??= $groupLabel === 'RT';
+@endphp
 {{--
     Kartu hasil satu jabatan/RT (seperti kartu hasil di contoh): calon berjajar dengan foto, persen, dan jumlah suara,
     plus batang perbandingan. Yang ditetapkan panitia disorot biru. Lebih dari 4 calon: daftar peringkat.
@@ -24,7 +28,7 @@
     <header class="race__head">
         <h3 class="race__title">
             {{ $card['unit']?->name ?? $card['office'] }}
-            <span class="race__office">{{ $card['unit'] !== null ? $card['office'] : 'Semua RT' }}</span>
+            <span class="race__office">{{ $card['unit'] !== null ? $card['office'] : 'Semua '.$groupLabel }}</span>
         </h3>
         @if ($showcase)
             <span class="badge badge--muted">{{ $card['label'] }}</span>

@@ -21,7 +21,7 @@
         <span>
             {{ $snapshot['final']
                 ? 'Ini angka akhir hitung cepat. Hasil resmi diumumkan setelah panitia memeriksa dan menetapkannya.'
-                : 'Angka semua RT diperbarui serentak tiap '.$snapshot['minutes'].' menit selama voting. Hasil resmi diumumkan setelah panitia menetapkannya.' }}
+                : 'Angka semua '.$groupLabel.' diperbarui serentak tiap '.$snapshot['minutes'].' menit selama voting. Hasil resmi diumumkan setelah panitia menetapkannya.' }}
         </span>
         @if ($quickTurnout['total'] > 0)
             <span>Partisipasi <strong>{{ number_format($quickTurnout['percent'], 1, ',', '') }}%</strong> ({{ $quickTurnout['voted'] }} dari {{ $quickTurnout['total'] }} {{ $quick['election']->isDadakan() ? 'warga hadir' : 'pemilih terdaftar' }})</span>
@@ -36,10 +36,10 @@
 
     @if (count($quickTurnout['units']) > 1)
         <div class="subsection reveal">
-            <h3 class="subsection__title">Partisipasi sementara per RT</h3>
+            <h3 class="subsection__title">Partisipasi sementara per {{ $groupLabel }}</h3>
             <div class="card-box">
                 @include('public.partials.bar-chart', [
-                    'label' => 'Partisipasi sementara per RT',
+                    'label' => 'Partisipasi sementara per '.$groupLabel,
                     'bars' => collect($quickTurnout['units'])->map(fn (array $unit): array => ['label' => $unit['unit'], 'value' => $unit['percent'], 'detail' => $unit['voted'].'/'.$unit['total']])->all(),
                 ])
             </div>

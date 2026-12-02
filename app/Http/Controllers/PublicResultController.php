@@ -204,6 +204,9 @@ class PublicResultController extends Controller
         return response()
             ->view($view, $data + [
                 'headline' => $this->headline(),
+                // Sebutan kelompok pemilihan aktif (RT, TPS, Fakultas): teks portal mengikuti pemilihannya.
+                'groupLabel' => $groupLabel = Election::active()?->groupLabel() ?? 'RT',
+                'isRtPortal' => $groupLabel === 'RT',
                 // Bagian/menu "Pemilihan" hanya berguna bila ada lebih dari satu pemilihan.
                 'showElections' => $this->running()->count() + $this->announced()->count() > 1,
                 // Portal dibagikan ke warga setelah selesai: panduan "Cara memilih" hanya saat ada pemilihan akan/sedang berjalan.

@@ -7,7 +7,7 @@
             <h2 class="section__title" id="hasil-judul">{{ $featured && $running->isNotEmpty() ? $featured->name : 'Hasil' }}</h2>
         </div>
         @if ($featured)
-            <a class="section__link" href="{{ route('public.show', $featured->public_id) }}">Hasil lengkap per RT →</a>
+            <a class="section__link" href="{{ route('public.show', $featured->public_id) }}">Hasil lengkap per {{ $groupLabel }} →</a>
         @endif
     </div>
 
@@ -22,7 +22,7 @@
         @php($showOverall = $turnout && $running->isNotEmpty())
         @if ($turnout && $turnout['total'] > 0 && ($hasUnitChart || $showOverall))
             <div class="subsection reveal">
-                <h3 class="subsection__title">Partisipasi warga</h3>
+                <h3 class="subsection__title">Partisipasi {{ $isRtPortal ? 'warga' : 'pemilih' }}</h3>
                 <div class="card-box">
                     @if ($showOverall)
                         <p class="turnout__overall">
@@ -31,9 +31,9 @@
                         </p>
                     @endif
                     @if ($hasUnitChart)
-                        <p class="turnout__note">Persentase warga yang memilih di setiap RT. Batang merah = partisipasi tertinggi.</p>
+                        <p class="turnout__note">Persentase {{ $isRtPortal ? 'warga' : 'pemilih' }} yang memilih di setiap {{ $groupLabel }}. Batang merah = partisipasi tertinggi.</p>
                         @include('public.partials.bar-chart', [
-                            'label' => 'Partisipasi per RT',
+                            'label' => 'Partisipasi per '.$groupLabel,
                             'bars' => collect($turnout['units'])->map(fn (array $unit): array => ['label' => $unit['unit'], 'value' => $unit['percent'], 'detail' => $unit['voted'].'/'.$unit['total']])->all(),
                         ])
                     @endif
