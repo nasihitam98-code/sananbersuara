@@ -50,7 +50,7 @@ class UserResource extends Resource
         return [
             User::ROLE_SUPER_ADMIN => 'Super Admin',
             User::ROLE_STAFF => 'Staf pemilihan (Panitia / Petugas Pintu, ditugaskan per pemilihan)',
-            User::ROLE_ADMIN_RT => 'Admin RT (Mode Resmi, satu akun = satu RT)',
+            User::ROLE_ADMIN_RT => ($group = Workspace::groupLabel()) === 'RT' ? 'Admin RT (satu akun = satu RT)' : "Petugas {$group} (satu akun = satu {$group})",
         ];
     }
 
@@ -64,7 +64,7 @@ class UserResource extends Resource
         return [
             User::ROLE_SUPER_ADMIN => 'Super Admin',
             User::ROLE_STAFF => 'Staf pemilihan',
-            User::ROLE_ADMIN_RT => 'Admin RT',
+            User::ROLE_ADMIN_RT => Workspace::groupLabel() === 'RT' ? 'Admin RT' : 'Petugas '.Workspace::groupLabel(),
         ];
     }
 
@@ -107,7 +107,7 @@ class UserResource extends Resource
                             ->visible(fn (Get $get): bool => $get('role') === User::ROLE_ADMIN_RT)
                             ->required(fn (Get $get): bool => $get('role') === User::ROLE_ADMIN_RT),
                         CheckboxList::make('permissions')
-                            ->label('Izin Admin RT')
+                            ->label(fn (): string => Workspace::groupLabel() === 'RT' ? 'Izin Admin RT' : 'Izin Petugas '.Workspace::groupLabel())
                             ->options(static::permissionOptions())
                             // Umumnya satu akun per RT memegang keduanya; tanpa izin sama sekali akun tidak bisa apa-apa.
                             ->default(array_keys(static::permissionOptions()))

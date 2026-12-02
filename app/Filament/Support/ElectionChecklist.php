@@ -106,7 +106,7 @@ class ElectionChecklist
                 'title' => 'Akun petugas meja (Admin RT)',
                 'done' => $deskOfficers > 0,
                 'detail' => $deskOfficers === 0
-                    ? 'Belum ada. Buat akun petugas (peran Admin RT) untuk tiap '.$election->groupLabel().' dengan izin Petugas Meja.'
+                    ? 'Belum ada. Buat akun petugas untuk tiap '.$election->groupLabel().' dengan izin Petugas Meja.'
                     : "{$deskOfficers} akun petugas meja aktif."
                         .($unitsWithoutDesk->isNotEmpty() ? ' Belum ada akun Meja Izin: '.$unitsWithoutDesk->implode(', ').'.' : ' Semua RT punya akun Meja Izin.'),
                 'actionLabel' => 'Akun',
