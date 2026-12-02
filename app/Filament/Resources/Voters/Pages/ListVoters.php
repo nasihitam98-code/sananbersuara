@@ -68,14 +68,15 @@ class ListVoters extends ListRecords
             return [];
         }
 
-        $counts = Voter::query()->where('is_active', true)->selectRaw('unit_id, count(*) as total')->groupBy('unit_id')->pluck('total', 'unit_id');
+        $units = Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->get();
+        $counts = Voter::query()->whereIn('unit_id', $units->modelKeys())->where('is_active', true)->selectRaw('unit_id, count(*) as total')->groupBy('unit_id')->pluck('total', 'unit_id');
 
-        return Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->get()
+        return $units
             ->mapWithKeys(fn (Unit $unit): array => [$unit->code => Tab::make($unit->name)
                 ->badge((int) ($counts[$unit->id] ?? 0))
                 // Saat mencari nama, cari di semua RT (kolom RT menunjukkan RT-nya): nama di RT lain tetap ketemu.
                 ->modifyQueryUsing(fn (Builder $query): Builder => filled(trim((string) $this->tableSearch)) ? $query : $query->where('unit_id', $unit->id))])
-            ->put('semua', Tab::make('Semua RT')->badge((int) $counts->sum()))
+            ->put('semua', Tab::make('Semua '.Workspace::groupLabel())->badge((int) $counts->sum()))
             ->all();
     }
 
