@@ -164,8 +164,8 @@ class HomeGuide extends Widget implements HasActions, HasSchemas
             [$dadakan && ControlRoom::canAccess() && ! $closed, 'Layar QR', 'Tampilan proyektor untuk warga', 'heroicon-o-qr-code', fn (): string => route('screens.qr', $election->public_id), true],
             [! $dadakan && DevicesPage::canAccess(), 'Perangkat', 'Laptop meja dan bilik', 'heroicon-o-computer-desktop', fn (): string => DevicesPage::getUrl($query), false],
             [! $dadakan && DeskPage::canAccess(), 'Meja Izin', 'Izinkan pemilih ke bilik', 'heroicon-o-clipboard-document-check', fn (): string => DeskPage::getUrl($query), false],
-            [! $dadakan && MonitoringPage::canAccess(), 'Monitoring', 'Semua RT: sudah/belum memilih', 'heroicon-o-chart-bar-square', fn (): string => MonitoringPage::getUrl($query), false],
-            [! $dadakan && ParticipationPage::shouldRegisterNavigation() && ParticipationPage::canAccess(), 'Partisipasi', 'Kehadiran per RT', 'heroicon-o-chart-bar-square', fn (): string => ParticipationPage::getUrl($query), false],
+            [! $dadakan && MonitoringPage::canAccess(), 'Monitoring', 'Semua '.$election->groupLabel().': sudah/belum memilih', 'heroicon-o-chart-bar-square', fn (): string => MonitoringPage::getUrl($query), false],
+            [! $dadakan && ParticipationPage::shouldRegisterNavigation() && ParticipationPage::canAccess(), 'Partisipasi', 'Kehadiran per '.$election->groupLabel(), 'heroicon-o-chart-bar-square', fn (): string => ParticipationPage::getUrl($query), false],
             [$closed && ResultScreen::canAccess(), 'Layar Hasil', 'Pengumuman hasil di proyektor', 'heroicon-o-presentation-chart-bar', fn (): string => ResultScreen::getUrl($query), false],
             [$closed && VerificationDesk::canAccess(), 'Verifikasi & Publikasi', 'Tetapkan, berita acara, umumkan', 'heroicon-o-document-check', fn (): string => VerificationDesk::getUrl($query), false],
         ];

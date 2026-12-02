@@ -36,7 +36,7 @@ class ElectionChecklist
             'title' => 'Surat suara',
             'done' => $ballots->isNotEmpty(),
             'detail' => $ballots->isEmpty()
-                ? ($election->isDadakan() ? 'Belum ada. Tambah satu, mis. "Calon Ketua RW".' : 'Belum ada. Tambah "Ketua RT" (per RT) dan "Ketua RW" (semua RT).')
+                ? ($election->isDadakan() ? 'Belum ada. Tambah satu, mis. "Calon Ketua RW".' : ($election->groupLabel() === 'RT' ? 'Belum ada. Tambah "Ketua RT" (per RT) dan "Ketua RW" (semua RT).' : 'Belum ada. Tambah satu, mis. "Ketua BEM" (semua '.$election->groupLabel().').'))
                 : $ballots->count().' surat suara: '.$ballots->pluck('title')->implode(', '),
             'actionLabel' => 'Kelola surat suara',
             'url' => $editUrl(0),
@@ -106,7 +106,7 @@ class ElectionChecklist
                 'title' => 'Akun petugas meja (Admin RT)',
                 'done' => $deskOfficers > 0,
                 'detail' => $deskOfficers === 0
-                    ? 'Belum ada. Buat akun Admin RT dengan izin Petugas Meja.'
+                    ? 'Belum ada. Buat akun petugas (peran Admin RT) untuk tiap '.$election->groupLabel().' dengan izin Petugas Meja.'
                     : "{$deskOfficers} akun petugas meja aktif."
                         .($unitsWithoutDesk->isNotEmpty() ? ' Belum ada akun Meja Izin: '.$unitsWithoutDesk->implode(', ').'.' : ' Semua RT punya akun Meja Izin.'),
                 'actionLabel' => 'Akun',

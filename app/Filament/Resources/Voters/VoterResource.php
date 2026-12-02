@@ -180,7 +180,7 @@ class VoterResource extends Resource
                     ->requiresConfirmation()
                     ->action(fn (Voter $record) => static::run(fn () => app(VoterRegistry::class)->reactivate($record, auth()->user()), 'Pemilih diaktifkan.')),
                 Action::make('moveUnit')
-                    ->label('Koreksi RT')
+                    ->label(fn (): string => 'Koreksi '.Workspace::groupLabel())
                     ->color('gray')
                     ->visible(fn (): bool => auth()->user()->isSuperAdmin())
                     ->schema([
