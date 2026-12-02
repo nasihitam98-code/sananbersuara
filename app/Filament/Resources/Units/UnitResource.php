@@ -145,7 +145,7 @@ class UnitResource extends Resource
                     ->after(fn (Unit $record) => app(AuditLogger::class)->log('unit.updated', $record, meta: $record->only(['code', 'name', 'sort']))),
                 DeleteAction::make()
                     ->modalHeading(fn (Unit $record): string => "Hapus {$record->name}?")
-                    ->modalDescription('RT hanya bisa dihapus bila belum dipakai pemilih, calon, akun, perangkat, atau data pemilihan apa pun.')
+                    ->modalDescription(fn (): string => Workspace::groupLabel().' hanya bisa dihapus bila belum dipakai pemilih, calon, akun, perangkat, atau data pemilihan apa pun.')
                     ->modalSubmitActionLabel('Ya, hapus')
                     ->action(function (Unit $record, DeleteAction $action): void {
                         $snapshot = $record->only(['code', 'name']);
@@ -166,7 +166,7 @@ class UnitResource extends Resource
                         app(AuditLogger::class)->log('unit.deleted', meta: $snapshot);
                         $action->success();
                     })
-                    ->successNotificationTitle('RT dihapus.'),
+                    ->successNotificationTitle(fn (): string => Workspace::groupLabel().' dihapus.'),
             ]);
     }
 

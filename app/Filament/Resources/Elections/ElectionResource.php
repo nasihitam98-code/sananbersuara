@@ -130,7 +130,7 @@ class ElectionResource extends Resource
                 ->schema([
                     TextInput::make('settings.group_label')
                         ->label('Sebutan kelompok')
-                        ->helperText('Dipakai di menu dan form: Daftar RT, Tambah RT, kolom RT. Contoh: Fakultas, Kelas, Dusun.')
+                        ->helperText('Nama kelompok pemilih di menu dan form (mis. Daftar TPS, Tambah TPS). Kosongkan untuk RT. Contoh: TPS, Fakultas, Kelas, Dusun.')
                         ->placeholder('RT')
                         ->maxLength(30),
                 ]),

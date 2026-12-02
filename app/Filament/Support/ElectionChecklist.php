@@ -96,7 +96,7 @@ class ElectionChecklist
                 'title' => 'Data pemilih',
                 'done' => $voters > 0,
                 'detail' => $voters === 0
-                    ? 'Belum ada. Isi per RT atau import Excel.'
+                    ? 'Belum ada. Isi per '.$election->groupLabel().' atau import Excel.'
                     : "{$voters} pemilih aktif: ".$units->filter(fn (Unit $unit): bool => $votersPerUnit->has($unit->id))->map(fn (Unit $unit): string => "{$unit->name} {$votersPerUnit[$unit->id]}")->implode(', ').'.'
                         .($unitsWithoutVoters->isNotEmpty() ? ' Belum ada pemilih: '.$unitsWithoutVoters->implode(', ').'.' : ''),
                 'actionLabel' => 'Data pemilih',

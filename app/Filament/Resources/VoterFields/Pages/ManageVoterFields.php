@@ -15,7 +15,7 @@ class ManageVoterFields extends ManageRecords
 
     public function getSubheading(): ?string
     {
-        return 'Nama dan RT selalu ada. Sesuaikan kolom lain dengan kebutuhan (mis. kampus: NIM, angkatan, program studi). Seret baris untuk mengubah urutan.';
+        return 'Nama dan '.Workspace::groupLabel().' selalu ada. Sesuaikan kolom lain dengan kebutuhan (mis. kampus: NIM, angkatan, program studi). Seret baris untuk mengubah urutan.';
     }
 
     protected function getHeaderActions(): array
