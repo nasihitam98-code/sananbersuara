@@ -1,0 +1,1 @@
+function e(){if(!(`wakeLock`in navigator))return;let e=async()=>{if(document.visibilityState===`visible`)try{await navigator.wakeLock.request(`screen`)}catch{}};e(),document.addEventListener(`visibilitychange`,e)}export{e as t};

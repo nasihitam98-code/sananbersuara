@@ -1,0 +1,1 @@
+document.querySelectorAll(`[data-print]`).forEach(e=>{e.addEventListener(`click`,()=>window.print())});
