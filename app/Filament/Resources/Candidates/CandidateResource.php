@@ -280,7 +280,7 @@ class CandidateResource extends Resource
                             ->label('Nama wakil (opsional)')
                             ->helperText('Isi bila calon berpasangan, mis. Ketua & Wakil Ketua BEM: satu nomor coblos, dua nama dan dua foto.')
                             ->maxLength(120)
-                            ->live(onBlur: true)
+                            ->live(debounce: 600)
                             ->columnSpanFull(),
                         Select::make('status')
                             ->label('Status')
@@ -446,6 +446,11 @@ class CandidateResource extends Resource
                     ])
                     ->disabled(fn (Candidate $record): bool => ! static::canEdit($record))
                     ->afterStateUpdated(fn (Candidate $record, mixed $state) => static::auditInlineEdit($record, 'name', $state)),
+                // Calon berpasangan: nama wakil (diubah lewat tombol Ubah).
+                TextColumn::make('running_mate_name')
+                    ->label('Wakil')
+                    ->placeholder('-')
+                    ->searchable(),
                 // Bila pemilihan hanya punya satu surat suara, kolom ini isinya sama di semua baris: sembunyikan agar tabel muat.
                 TextColumn::make('ballot.title')->label('Surat suara')
                     ->visible(fn (): bool => ($election = Workspace::election()) === null || $election->ballots()->count() > 1),
@@ -455,7 +460,7 @@ class CandidateResource extends Resource
                     ->state(fn (Candidate $record): ?string => $record->unit?->name ?? ($record->originUnit ? 'Asal '.$record->originUnit->name : null))
                     ->placeholder('-'),
                 SelectColumn::make('origin_unit_id')
-                    ->label('Asal RT')
+                    ->label(fn (): string => 'Asal '.Workspace::groupLabel())
                     ->options(fn (): array => Unit::query()->ofElection(Workspace::managedElection())->orderBy('sort')->pluck('name', 'id')->all())
                     ->placeholder('-')
                     ->extraInputAttributes(['style' => 'width: 7.5rem'])
