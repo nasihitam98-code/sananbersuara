@@ -368,7 +368,8 @@ function initBallotSteps(onChoose) {
         } else {
             const initials = document.createElement('span');
             initials.className = 'photo__initials';
-            initials.textContent = source.dataset.initials;
+            // Belum ada foto: siluet orang (sama seperti kartu calon).
+            initials.innerHTML = '<svg class="photo__silhouette" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="38" r="19"></circle><path d="M14 100c0-21 16-36 36-36s36 15 36 36z"></path></svg>';
             photo.append(initials);
         }
 

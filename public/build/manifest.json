@@ -4,7 +4,7 @@
     "name": "wake-lock"
   },
   "resources/css/app.css": {
-    "file": "assets/app-mvz4_vh4.css",
+    "file": "assets/app-CZ6Yz4xb.css",
     "name": "app",
     "names": [
       "app.css"
@@ -46,7 +46,7 @@
     "isEntry": true
   },
   "resources/css/voter.css": {
-    "file": "assets/voter-BXJYsO9P.css",
+    "file": "assets/voter-GAJXCyDx.css",
     "name": "voter",
     "names": [
       "voter.css"
@@ -98,7 +98,7 @@
     ]
   },
   "resources/js/voter.js": {
-    "file": "assets/voter-L1bdEZgZ.js",
+    "file": "assets/voter-CGm6auFJ.js",
     "name": "voter",
     "src": "resources/js/voter.js",
     "isEntry": true,

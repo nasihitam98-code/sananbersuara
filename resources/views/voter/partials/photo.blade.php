@@ -16,7 +16,7 @@
     @elseif ($photo)
         <img src="{{ $photo }}" alt="Foto {{ $candidate->ticketName() }}" width="160" height="160" decoding="async">
     @else
-        <span class="photo__initials" aria-hidden="true">{{ $candidate->initials() }}</span>
+        <span class="photo__initials" aria-hidden="true"><svg class="photo__silhouette" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="38" r="19"></circle><path d="M14 100c0-21 16-36 36-36s36 15 36 36z"></path></svg></span>
     @endif
     <span class="badge" aria-hidden="true">{{ $candidate->displayNumber() }}</span>
 </span>
@@ -26,7 +26,7 @@
         @if ($candidate->runningMatePhotoUrl('thumb'))
             <img src="{{ $candidate->runningMatePhotoUrl($responsive ? 'card' : 'thumb') }}" alt="Foto {{ $candidate->running_mate_name }}" width="160" height="160" loading="lazy" decoding="async">
         @else
-            <span class="photo__initials" aria-hidden="true">{{ mb_strtoupper(mb_substr($candidate->running_mate_name, 0, 1)) }}</span>
+            <span class="photo__initials" aria-hidden="true"><svg class="photo__silhouette" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="38" r="19"></circle><path d="M14 100c0-21 16-36 36-36s36 15 36 36z"></path></svg></span>
         @endif
     </span>
 </span>
