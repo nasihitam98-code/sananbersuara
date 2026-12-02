@@ -28,7 +28,7 @@ class ManageUnits extends ManageRecords
     {
         $election = Workspace::managedElection();
 
-        return ($election ? "Milik pemilihan \"{$election->name}\". " : '').'RT dipakai untuk data pemilih, calon Ketua RT, akun Admin RT, dan laptop TPS. Seret baris untuk mengubah urutan.';
+        return ($election ? "Milik pemilihan \"{$election->name}\". " : '').Workspace::groupLabel().' dipakai untuk data pemilih, calon, akun petugas meja, dan laptop bilik. Seret baris untuk mengubah urutan.';
     }
 
     private function election(): Election
@@ -107,7 +107,7 @@ class ManageUnits extends ManageRecords
                 ->color('gray')
                 ->visible(fn (): bool => UnitResource::canCreate() && Workspace::managedElection() !== null)
                 ->modalHeading('Tambah beberapa RT sekaligus')
-                ->modalDescription(fn (): string => 'Sekarang ada '.UnitResource::getEloquentQuery()->count().' RT. RT yang belum ada sampai nomor ini akan dibuat (nama "RT 10", "RT 11", dst.).')
+                ->modalDescription(fn (): string => 'Sekarang ada '.UnitResource::getEloquentQuery()->count().' '.Workspace::groupLabel().'. Yang belum ada sampai nomor ini akan dibuat (nama "'.Workspace::groupLabel().' 10", "'.Workspace::groupLabel().' 11", dst.).')
                 ->schema([
                     TextInput::make('last')
                         ->label('Sampai RT nomor')
@@ -127,7 +127,7 @@ class ManageUnits extends ManageRecords
                             continue;
                         }
 
-                        $unit = $election->units()->create(['code' => $code, 'name' => "RT {$code}", 'sort' => $number]);
+                        $unit = $election->units()->create(['code' => $code, 'name' => $election->groupLabel()." {$code}", 'sort' => $number]);
                         app(AuditLogger::class)->log('unit.created', $unit, $election, meta: $unit->only(['code', 'name', 'sort']));
                         $created[] = $unit->name;
                     }

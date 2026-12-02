@@ -111,12 +111,12 @@ class UnitResource extends Resource
                         }
 
                         if (filled($state) && blank($get('name'))) {
-                            $set('name', 'RT '.str_pad($state, 2, '0', STR_PAD_LEFT));
+                            $set('name', Workspace::groupLabel().' '.str_pad($state, 2, '0', STR_PAD_LEFT));
                         }
                     }),
                 TextInput::make('name')
                     ->label('Nama tampilan')
-                    ->helperText('Mis. RT 10. Tampil di semua halaman.')
+                    ->helperText(fn (): string => 'Mis. '.Workspace::groupLabel().' 10. Tampil di semua halaman.')
                     ->required()
                     ->maxLength(50),
                 TextInput::make('sort')
