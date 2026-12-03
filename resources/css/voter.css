@@ -1322,3 +1322,4 @@ body[data-phase="finished"] .screen__grid {
 .review .photo img,
 .review .photo .photo__initials { border-radius: 14px; }
 .review .photo--mate { margin-left: 0; }
+.review > .photo { margin: 8px auto 16px; }

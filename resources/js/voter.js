@@ -356,6 +356,17 @@ function initBallotSteps(onChoose) {
         const source = checked.closest('.candidate');
         const photo = review.querySelector('[data-review-photo]');
 
+        // Halaman lama (tanpa wadah foto) tetap aman: buat wadahnya bila belum ada.
+        let photos = review.querySelector('[data-review-photos]');
+
+        if (!photos) {
+            photos = document.createElement('span');
+            photos.className = 'review__photos';
+            photos.dataset.reviewPhotos = '';
+            photo.before(photos);
+            photos.append(photo);
+        }
+
         photo.replaceChildren();
 
         const image = source.dataset.photoLarge;
@@ -398,7 +409,7 @@ function initBallotSteps(onChoose) {
                 mate.append(silhouette);
             }
 
-            review.querySelector('[data-review-photos]').append(mate);
+            photos.append(mate);
         }
 
         review.querySelector('[data-review-number]').textContent = `Nomor ${source.dataset.number}`;
