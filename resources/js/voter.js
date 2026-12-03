@@ -378,8 +378,52 @@ function initBallotSteps(onChoose) {
         badge.textContent = source.dataset.number;
         photo.append(badge);
 
+        // Calon berpasangan: foto wakil di samping foto ketua.
+        review.querySelectorAll('[data-review-mate]').forEach((element) => element.remove());
+
+        if (source.dataset.mateName) {
+            const mate = document.createElement('span');
+            mate.className = 'photo photo--mate';
+            mate.dataset.reviewMate = '';
+
+            if (source.dataset.matePhoto) {
+                const img = document.createElement('img');
+                img.src = source.dataset.matePhoto;
+                img.alt = `Foto ${source.dataset.mateName}`;
+                mate.append(img);
+            } else {
+                const silhouette = document.createElement('span');
+                silhouette.className = 'photo__initials';
+                silhouette.innerHTML = '<svg class="photo__silhouette" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="38" r="19"></circle><path d="M14 100c0-21 16-36 36-36s36 15 36 36z"></path></svg>';
+                mate.append(silhouette);
+            }
+
+            review.querySelector('[data-review-photos]').append(mate);
+        }
+
         review.querySelector('[data-review-number]').textContent = `Nomor ${source.dataset.number}`;
-        review.querySelector('[data-review-name]').textContent = source.dataset.name;
+
+        const name = review.querySelector('[data-review-name]');
+        name.replaceChildren();
+
+        if (source.dataset.mateName) {
+            const ticket = document.createElement('span');
+            ticket.className = 'ticket';
+
+            [['Ketua', source.dataset.name], ['Wakil', source.dataset.mateName]].forEach(([role, person]) => {
+                const row = document.createElement('span');
+                row.className = 'ticket__row';
+                const label = document.createElement('span');
+                label.className = 'ticket__role';
+                label.textContent = role;
+                row.append(label, document.createTextNode(person));
+                ticket.append(row);
+            });
+
+            name.append(ticket);
+        } else {
+            name.textContent = source.dataset.name;
+        }
 
         const origin = review.querySelector('[data-review-origin]');
 

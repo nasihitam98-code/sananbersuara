@@ -44,7 +44,7 @@
             <section class="card review hidden" data-step="review" aria-live="polite">
                 <h1 tabindex="-1">Periksa pilihan Anda</h1>
                 <p class="muted">Anda memilih:</p>
-                <span class="photo" data-review-photo></span>
+                <span class="review__photos" data-review-photos><span class="photo" data-review-photo></span></span>
                 <p class="candidate__number" data-review-number></p>
                 <p class="review__name" data-review-name></p>
                 <p class="candidate__origin" data-review-origin></p>

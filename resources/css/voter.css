@@ -1315,3 +1315,10 @@ body[data-phase="finished"] .screen__grid {
 .candidates--grid .pair .photo--mate img,
 .candidates--grid .pair .photo--mate .photo__initials { box-shadow: none; }
 .candidates--grid .candidate__check { z-index: 2; }
+
+/* Periksa pilihan: foto persegi panjang bersudut tumpul seperti kartu; pasangan dua foto berdampingan. */
+.review__photos { display: flex; justify-content: center; gap: 8px; margin: 8px auto 16px; }
+.review .photo { width: 150px; height: auto; aspect-ratio: 4 / 5; margin: 0; border-radius: 18px; }
+.review .photo img,
+.review .photo .photo__initials { border-radius: 14px; }
+.review .photo--mate { margin-left: 0; }

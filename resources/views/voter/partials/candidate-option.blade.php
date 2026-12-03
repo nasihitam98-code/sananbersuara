@@ -5,7 +5,9 @@
 <label
     class="candidate"
     data-number="{{ $candidate->displayNumber() }}"
-    data-name="{{ $candidate->ticketName() }}"
+    data-name="{{ $candidate->name }}"
+    data-mate-name="{{ $candidate->running_mate_name }}"
+    data-mate-photo="{{ $candidate->runningMatePhotoUrl('card') }}"
     data-origin="{{ $candidate->originLabel() }}"
     data-initials="{{ $candidate->initials() }}"
     data-photo-large="{{ $candidate->photoUrl('card') }}"
